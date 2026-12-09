@@ -119,6 +119,12 @@ Pre-renders HTML pages for SEO and faster initial load.
 ### OG Images
 Generates Open Graph images for social sharing using Playwright.
 
+A page with a cover of its own shares the cover instead: when its frontmatter has a
+`featuredImage` (a PNG, JPEG, GIF or WebP, given as a site path such as
+`/img/blog/cover.png` or as an absolute URL), the page's `og:image` points at it.
+A cover that cannot be used (an SVG, a missing file) keeps the generated image,
+with a warning.
+
 ```bash
 # Install Playwright before using OG images
 npx playwright install chromium

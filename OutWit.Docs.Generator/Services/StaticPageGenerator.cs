@@ -27,6 +27,7 @@ public partial class StaticPageGenerator
     private readonly string m_siteUrl;
     private readonly string m_siteName;
     private readonly MarkdownService m_markdown;
+    private readonly OgImageResolver m_ogImages;
     private readonly ContentParser m_contentParser = new();
     private string m_templateHtml = "";
 
@@ -45,6 +46,7 @@ public partial class StaticPageGenerator
         // (auto heading ids for anchors, task lists, emoji, frontmatter handling),
         // honoring the site's raw-HTML policy.
         m_markdown = new MarkdownService(siteConfig?.AllowRawHtml ?? true);
+        m_ogImages = new OgImageResolver(m_siteUrl, config.OutputPath);
     }
 
     #endregion
@@ -157,11 +159,11 @@ public partial class StaticPageGenerator
                     ogType: "article",
                     publishDate: frontmatter?.PublishDate,
                     tags: frontmatter?.Tags,
-                    // OG image is named {folder}-{slug} by OgImageGenerator. Reference it
-                    // explicitly: the canonical URL uses the singular route prefix
-                    // (projects -> /project), so auto-detection would look for
-                    // project-{slug}.png and miss the folder-named projects-{slug}.png.
-                    ogImageUrlOverride: $"{m_siteUrl}/og-images/{folderName}-{slug}.png");
+                    // The page's own cover, else the card OgImageGenerator names
+                    // {folder}-{slug}. Resolved from the folder: the canonical URL uses the
+                    // singular route prefix (projects -> /project), so auto-detection would
+                    // look for project-{slug}.png and miss the folder-named projects-{slug}.png.
+                    ogImageUrlOverride: m_ogImages.ForContentPage(frontmatter, folderName, slug));
 
                 var outputDir = Path.Combine(m_config.OutputPath, routePrefix, slug);
                 Directory.CreateDirectory(outputDir);
@@ -210,9 +212,9 @@ public partial class StaticPageGenerator
                 ogType: "article",
                 publishDate: frontmatter?.PublishDate,
                 tags: frontmatter?.Tags,
-                // OG image is named {folder}-{slug} by OgImageGenerator; reference it
-                // explicitly so a landing page (/{route}/) gets its own, not the default.
-                ogImageUrlOverride: $"{m_siteUrl}/og-images/{folderName}-{slug}.png");
+                // The page's own cover, else the card OgImageGenerator names {folder}-{slug};
+                // resolved explicitly so a landing page (/{route}/) gets its own, not the default.
+                ogImageUrlOverride: m_ogImages.ForContentPage(frontmatter, folderName, slug));
 
             var outputDir = Path.Combine(m_config.OutputPath, Path.Combine(urlPath.Split('/')));
             Directory.CreateDirectory(outputDir);
@@ -509,7 +511,7 @@ public partial class StaticPageGenerator
         // Build OG image URL (explicit override, else auto-detect from URL pattern).
         // The override is needed for landing pages whose canonical URL (/{route}/)
         // has a single segment and would otherwise fall back to the default image.
-        var ogImageUrl = ogImageUrlOverride ?? GetOgImageUrl(canonicalUrl);
+        var ogImageUrl = ogImageUrlOverride ?? m_ogImages.ForUrl(canonicalUrl);
 
         // Get logo URL for og:logo
         var logoUrl = m_siteConfig != null && !string.IsNullOrEmpty(m_siteConfig.LogoDark)
@@ -517,7 +519,7 @@ public partial class StaticPageGenerator
             : null;
 
         // Build OG tags
-        var ogImageTag = string.IsNullOrEmpty(ogImageUrl) ? "" : $"\n        <meta property=\"og:image\" content=\"{ogImageUrl}\" />";
+        var ogImageTag = string.IsNullOrEmpty(ogImageUrl) ? "" : $"\n        <meta property=\"og:image\" content=\"{EscapeHtmlAttribute(ogImageUrl)}\" />";
         var ogLogoTag = string.IsNullOrEmpty(logoUrl) ? "" : $"\n        <meta property=\"og:logo\" content=\"{logoUrl}\" />";
         var ogTags = $"""
 
@@ -747,27 +749,6 @@ public partial class StaticPageGenerator
             case "docs": stats.Docs++; break;
             default: stats.SectionItems++; break; // Dynamic sections
         }
-    }
-
-    /// <summary>
-    /// Generate OG image URL based on canonical URL pattern.
-    /// </summary>
-    private string GetOgImageUrl(string canonicalUrl)
-    {
-        var urlPath = canonicalUrl.Replace(m_siteUrl, "").Trim('/');
-
-        if (string.IsNullOrEmpty(urlPath))
-            return $"{m_siteUrl}/og-images/default.png";
-
-        var segments = urlPath.Split('/');
-        if (segments.Length >= 2)
-        {
-            var contentType = segments[0];
-            var slug = segments[1];
-            return $"{m_siteUrl}/og-images/{contentType}-{slug}.png";
-        }
-
-        return "";
     }
 
     private static string EscapeHtmlAttribute(string text)

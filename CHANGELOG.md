@@ -3,6 +3,39 @@
 All notable changes to the WitDocs packages (OutWit.Docs.Framework,
 OutWit.Docs.Generator, OutWit.Docs.Templates) are documented here.
 
+## 2.5.0
+
+### Feature (Generator — SSG): a page with a cover shares its cover
+
+- **Before:** every generated page pointed `og:image` at the card the generator
+  renders for it (`og-images/{folder}-{slug}.png`), even when the page had a cover
+  of its own in `featuredImage`. Found on omnibuscloud.io: every blog post there
+  has a cover made for it, and links to the posts still showed the generic card
+  (title and description on a plain background).
+
+- **Now:** a content page (blog, projects, articles, docs, a content section) with a
+  `featuredImage` uses that cover as its `og:image`. A link shared to a social
+  network, a messenger or a chat shows the picture the author chose.
+
+- The cover is used only when a preview can show it: a PNG, JPEG, GIF or WebP file,
+  given as an absolute `http(s)` URL or as a site path (`/img/blog/cover.png`,
+  `img/blog/cover.png` and `./img/blog/cover.png` mean the same file) whose file
+  exists in the output directory. Anything else (an SVG, a typo, a path outside the
+  site) keeps the generated card, and the generator prints a warning that names the
+  page and the reason. File names are URL-escaped; a query string is kept.
+
+- The generator still renders a card for every page: the Framework's runtime
+  `SeoHead` (2.4.0) refers to the cards, and pages without a cover keep using them.
+  Social networks read only the static HTML, where the cover now is.
+
+- Covers made at 1200×630 (or 2:1, e.g. 1200×600) look best: that is the shape
+  every major network shows. Networks cache previews, so a page shared before keeps
+  its old preview until the network fetches the page again.
+
+- Existing sites install the generator without a version in CI and pick this up on
+  their next deploy. A site without `featuredImage` sees no change. The Framework
+  package is untouched; Templates is released with it for the generator pin.
+
 ## 2.4.2
 
 ### Fix (Generator — SSG): every page ended with "Loading..." for readers that skip CSS
