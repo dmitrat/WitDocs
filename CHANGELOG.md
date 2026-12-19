@@ -3,6 +3,35 @@
 All notable changes to the WitDocs packages (OutWit.Docs.Framework,
 OutWit.Docs.Generator, OutWit.Docs.Templates) are documented here.
 
+## 2.5.1
+
+### Fix (Generator): search and lists lost punctuation, and search lost whole sections
+
+- **Bug:** plain text for `search-index.json` and for the prerendered lists (home,
+  blog, section pages) was made by deleting every `#`, `*`, `-`, `_`, `(`, `)`,
+  `[`, `]`, `>`, `!`, `~` and backtick. "post-quantum" became "post quantum",
+  "C#" became "C", and `List<string>()` became `List<string `. The search page
+  matches what the visitor typed, so a search for "post-quantum" missed the pages
+  about it, and crawlers read the damaged teasers.
+
+- **Bug:** the same code took any text between two `---` lines for frontmatter and
+  dropped it, so an article that uses horizontal rules was indexed without its
+  middle. One 22,000-character post lost 13,000 characters. Pages on five of our
+  six sites were affected.
+
+- **Fix:** the text now comes from the Markdown parser. Only real markup goes away;
+  hyphens, brackets and code stay as written. A link leaves its text without the
+  address, and a raw HTML block leaves its text without the tags.
+
+- **Changed:** `--search-content-max-length` defaults to 50000 (was 10000). With the
+  missing sections back, the old limit cut the end of every long page. On our sites
+  the index grows by 13 to 40 KB compressed, and the browser loads it only on the
+  search page.
+
+- Sites that install the generator without a version in CI pick this up on their
+  next deploy. The Framework package is untouched; Templates is released with it
+  for the generator pin.
+
 ## 2.5.0
 
 ### Feature (Generator — SSG): a page with a cover shares its cover

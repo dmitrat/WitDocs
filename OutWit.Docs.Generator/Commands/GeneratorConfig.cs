@@ -5,6 +5,16 @@ namespace OutWit.Docs.Generator.Commands;
 /// </summary>
 public class GeneratorConfig
 {
+    #region Constants
+
+    /// <summary>
+    /// Default limit on the text of one search index entry: long enough for a long
+    /// article, so a search finds the end of a page as well as its beginning.
+    /// </summary>
+    public const int DEFAULT_SEARCH_CONTENT_MAX_LENGTH = 50000;
+
+    #endregion
+
     #region Properties
 
     /// <summary>
@@ -55,7 +65,7 @@ public class GeneratorConfig
     /// <summary>
     /// Maximum content length for search index entries.
     /// </summary>
-    public int SearchContentMaxLength { get; set; } = 10000;
+    public int SearchContentMaxLength { get; set; } = DEFAULT_SEARCH_CONTENT_MAX_LENGTH;
 
     /// <summary>
     /// Force regeneration of OG images even if they exist.

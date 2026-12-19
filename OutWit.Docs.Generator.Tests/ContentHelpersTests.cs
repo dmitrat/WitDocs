@@ -212,5 +212,85 @@ public class ContentHelpersTests
         Assert.That(plainText, Does.Contain("Bold"));
     }
 
+    [TestCase("A hybrid post-quantum key exchange (P-384 + ML-KEM-1024), for C# services.")]
+    [TestCase("Set max_concurrent_requests to ~10; it is > 1 by default!")]
+    [TestCase("Cut at 2 * 3 = 6, see section #4 [draft].")]
+    public void ExtractPlainTextKeepsPunctuationThatIsNotMarkupTest(string text)
+    {
+        Assert.That(ContentHelpers.ExtractPlainText(text), Is.EqualTo(text));
+    }
+
+    [Test]
+    public void ExtractPlainTextKeepsLinkTextAndDropsAddressTest()
+    {
+        var plainText = ContentHelpers.ExtractPlainText("See the [upgrade guide](/reference/upgrading/) and ![a diagram](./images/d.svg).");
+
+        Assert.That(plainText, Is.EqualTo("See the upgrade guide and a diagram."));
+    }
+
+    [Test]
+    public void ExtractPlainTextKeepsCodeAsWrittenTest()
+    {
+        var markdown = "Call `GetService<T>()`:\n\n```csharp\n// C# client\nvar list = new List<string>();\nint x = a[0] * 2;\n```\n";
+
+        var plainText = ContentHelpers.ExtractPlainText(markdown);
+
+        Assert.That(plainText, Does.Contain("Call GetService<T>():"));
+        Assert.That(plainText, Does.Contain("// C# client var list = new List<string>(); int x = a[0] * 2;"));
+        Assert.That(plainText, Does.Not.Contain("`"));
+    }
+
+    [Test]
+    public void ExtractPlainTextKeepsTextBetweenHorizontalRulesTest()
+    {
+        var markdown = "First part.\n\n---\n\nMiddle part.\n\n---\n\nLast part.";
+
+        Assert.That(ContentHelpers.ExtractPlainText(markdown), Is.EqualTo("First part. Middle part. Last part."));
+    }
+
+    [Test]
+    public void ExtractPlainTextRemovesFrontmatterTest()
+    {
+        var markdown = "---\r\ntitle: 'Secret title'\r\n---\r\n\r\nBody text.";
+
+        Assert.That(ContentHelpers.ExtractPlainText(markdown), Is.EqualTo("Body text."));
+    }
+
+    [Test]
+    public void ExtractPlainTextSeparatesBlocksAndTableCellsTest()
+    {
+        var markdown = "## Suites\n\n| Suite | Use |\n|---|---|\n| `X25519MLKEM768` | Lighter |\n\n- one\n- two\n\n> quoted\n";
+
+        Assert.That(ContentHelpers.ExtractPlainText(markdown),
+            Is.EqualTo("Suites Suite Use X25519MLKEM768 Lighter one two quoted"));
+    }
+
+    [Test]
+    public void ExtractPlainTextDropsHtmlTagsTest()
+    {
+        var markdown = "<div class=\"note\">\nInside a block\n</div>\n\nAn <strong>inline</strong> tag &amp; an entity.";
+
+        Assert.That(ContentHelpers.ExtractPlainText(markdown), Is.EqualTo("Inside a block An inline tag & an entity."));
+    }
+
+    [Test]
+    public void ExtractPlainTextUnwrapsComponentsTest()
+    {
+        var markdown = "Before.\n\n[[Svg Src=\"./images/a-b.svg\" Alt=\"The handshake\"]]\n\nAfter.";
+
+        var plainText = ContentHelpers.ExtractPlainText(markdown);
+
+        Assert.That(plainText, Does.Contain("The handshake"));
+        Assert.That(plainText, Does.Not.Contain("[["));
+        Assert.That(plainText, Does.Not.Contain("]]"));
+    }
+
+    [TestCase("")]
+    [TestCase("   \n ")]
+    public void ExtractPlainTextOfNothingIsEmptyTest(string markdown)
+    {
+        Assert.That(ContentHelpers.ExtractPlainText(markdown), Is.Empty);
+    }
+
     #endregion
 }

@@ -125,7 +125,6 @@ public class SearchIndexGenerator
             var slug = ContentHelpers.GetSlugFromPath(filePath);
             var plainText = ContentHelpers.ExtractPlainText(content);
 
-            // Use configurable max length (default 10000 like PS version)
             var maxLength = m_config.SearchContentMaxLength;
 
             return new SearchIndexEntry

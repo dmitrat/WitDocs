@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Markdig;
 using OutWit.Docs.Framework.Content;
 using OutWit.Docs.Framework.Utils;
 using YamlDotNet.Serialization;
@@ -23,6 +24,12 @@ public static partial class ContentHelpers
     private static readonly IDeserializer s_yamlDeserializer = new DeserializerBuilder()
         .WithNamingConvention(CamelCaseNamingConvention.Instance)
         .IgnoreUnmatchedProperties()
+        .Build();
+
+    // The block and inline syntax the pages use (tables, task lists, footnotes).
+    private static readonly MarkdownPipeline PLAIN_TEXT_PIPELINE = new MarkdownPipelineBuilder()
+        .UseAdvancedExtensions()
+        .Use(new HtmlBlockRendererPlainText())
         .Build();
 
     #endregion
@@ -118,20 +125,21 @@ public static partial class ContentHelpers
     }
 
     /// <summary>
-    /// Extract plain text from markdown content.
-    /// Removes markdown syntax for search indexing and descriptions.
+    /// Extract plain text from markdown content, for search indexing and list teasers.
+    /// The markdown is parsed, so only real markup goes away: hyphens, brackets, "C#"
+    /// and code stay as written, and a link leaves its text without the address.
     /// </summary>
-    /// <param name="markdown">Markdown content.</param>
-    /// <returns>Plain text with markdown syntax removed.</returns>
+    /// <param name="markdown">Markdown content, with or without frontmatter.</param>
+    /// <returns>The text on one line, with markdown and HTML markup removed.</returns>
     public static string ExtractPlainText(string markdown)
     {
-        // Remove frontmatter first
-        var content = FrontmatterBlockRegex().Replace(markdown, "");
-        // Remove markdown syntax
-        content = MarkdownSyntaxRegex().Replace(content, " ");
-        // Normalize whitespace
-        content = MultipleSpacesRegex().Replace(content, " ");
-        return content.Trim();
+        var content = FrontmatterRegex().Replace(markdown, "");
+        // [[Component Alt="..."]] is the site's own syntax, unknown to the parser.
+        // Its attributes stay: the Alt of a diagram is worth finding.
+        content = ComponentTagRegex().Replace(content, " $1 ");
+
+        var text = Markdown.ToPlainText(content, PLAIN_TEXT_PIPELINE);
+        return MultipleSpacesRegex().Replace(text, " ").Trim();
     }
 
     /// <summary>
@@ -184,11 +192,8 @@ public static partial class ContentHelpers
     [GeneratedRegex(@"^---\s*\n([\s\S]*?)\n---\s*\n?", RegexOptions.Compiled)]
     public static partial Regex FrontmatterRegex();
 
-    [GeneratedRegex(@"^---[\s\S]*?---\s*", RegexOptions.Multiline)]
-    private static partial Regex FrontmatterBlockRegex();
-
-    [GeneratedRegex(@"[#*`\[\]()>!_~\-]")]
-    private static partial Regex MarkdownSyntaxRegex();
+    [GeneratedRegex(@"\[\[(/?[A-Z][^\]]*)\]\]")]
+    private static partial Regex ComponentTagRegex();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex MultipleSpacesRegex();

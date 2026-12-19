@@ -124,6 +124,33 @@ public class SearchIndexGeneratorTests
         }
     }
 
+    [Test]
+    public async Task GenerateAsyncIndexesLongPageToTheEndTest()
+    {
+        // Arrange
+        var tempDir = CreateTempDirectory();
+        var filler = string.Concat(Enumerable.Repeat("Some ordinary sentence of a long article. ", 700));
+        SetupContentDirectory(tempDir, "blog", "2024-01-15-long.md",
+            $"---\ntitle: Long Post\n---\n\nIntro.\n\n---\n\npost-quantum {filler}\n\n---\n\nclosing-words");
+
+        var generator = new SearchIndexGenerator(new GeneratorConfig { OutputPath = tempDir });
+
+        try
+        {
+            // Act
+            await generator.GenerateAsync(new ContentIndex { Blog = ["2024-01-15-long.md"] });
+
+            // Assert
+            var content = await File.ReadAllTextAsync(Path.Combine(tempDir, "search-index.json"));
+            Assert.That(content, Does.Contain("post-quantum"));
+            Assert.That(content, Does.Contain("closing-words"));
+        }
+        finally
+        {
+            Directory.Delete(tempDir, true);
+        }
+    }
+
     #endregion
 
     #region Tools

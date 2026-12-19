@@ -66,8 +66,8 @@ public class GeneratorOptions
     /// <summary>
     /// Maximum content length for search index entries.
     /// </summary>
-    [Option("search-content-max-length", Required = false, Default = 10000, HelpText = "Maximum content length for search index entries (default: 10000).")]
-    public int SearchContentMaxLength { get; set; } = 10000;
+    [Option("search-content-max-length", Required = false, Default = GeneratorConfig.DEFAULT_SEARCH_CONTENT_MAX_LENGTH, HelpText = "Maximum content length for search index entries.")]
+    public int SearchContentMaxLength { get; set; } = GeneratorConfig.DEFAULT_SEARCH_CONTENT_MAX_LENGTH;
 
     /// <summary>
     /// Hosting provider for config file generation.

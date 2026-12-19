@@ -40,7 +40,7 @@ witdocs-generate --site ./MySite --url https://mysite.com --hosting cloudflare
 | `--skip-static` | Skip static HTML pages | false |
 | `--og-images` | Generate OG images (requires Playwright) | false |
 | `--force-og` | Force regenerate OG images | false |
-| `--search-content-max-length` | Max content length per search entry | 10000 |
+| `--search-content-max-length` | Max content length per search entry | 50000 |
 
 ## MSBuild Properties
 
