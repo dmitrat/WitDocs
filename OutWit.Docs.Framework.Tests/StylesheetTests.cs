@@ -86,4 +86,38 @@ public class StylesheetTests
     }
 
     #endregion
+
+    #region Header Tests
+
+    [Test]
+    public void MobileMenuScrollsWithinTheViewportTest()
+    {
+        // The panel hangs below the sticky header. Without a height limit and its own
+        // scrolling, the entries of a long menu that fall below the screen cannot be
+        // reached at all (omnibuscloud.io lost Blog and Contact on a phone).
+        var rule = Regex.Match(m_css, @"\.header__mobile-menu\s*\{(?<body>[^}]*)\}");
+
+        Assert.That(rule.Success, Is.True, "The .header__mobile-menu rule is missing.");
+        Assert.Multiple(() =>
+        {
+            Assert.That(rule.Groups["body"].Value, Does.Match(@"max-height:\s*calc\(100dvh - 100%\)"));
+            Assert.That(rule.Groups["body"].Value, Does.Match(@"max-height:\s*calc\(100vh - 100%\)"));
+            Assert.That(rule.Groups["body"].Value, Does.Match(@"overflow-y:\s*auto"));
+            Assert.That(rule.Groups["body"].Value, Does.Match(@"box-sizing:\s*border-box"));
+        });
+    }
+
+    [Test]
+    public void PageStandsStillBehindAnOpenMobileMenuTest()
+    {
+        // The panel exists only while the menu is open. Without a lock the page keeps its
+        // own scrollbar beside the menu's, and a scroll past the menu moves the page.
+        var block = Regex.Match(m_css, @"@media \(max-width: 768px\)\s*\{\s*\.header__nav\s*\{.*?\n\}", RegexOptions.Singleline);
+
+        Assert.That(block.Success, Is.True, "The 768px header block is missing.");
+        Assert.That(block.Value, Does.Match(@"html:has\(\.header__mobile-menu\),\s*html:has\(\.header__mobile-menu\) body\s*\{[^}]*overflow:\s*hidden"));
+        Assert.That(block.Value, Does.Match(@"html:has\(\.header__mobile-menu\)\s*\{[^}]*scrollbar-gutter:\s*stable"));
+    }
+
+    #endregion
 }

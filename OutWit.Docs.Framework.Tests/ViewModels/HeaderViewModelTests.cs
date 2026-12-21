@@ -173,6 +173,12 @@ public class HeaderViewModelTests
         Assert.That(css, Does.Contain(".header__nav{display:none}"));
         Assert.That(css, Does.Contain(".header__mobile-toggle{display:block}"));
         Assert.That(css, Does.Contain(".header__mobile-menu{display:block}"));
+
+        // While the menu is open the page behind it must stand still at this width too,
+        // or the menu's scrollbar sits next to the page's.
+        var collapseStep = css[css.IndexOf("@media (max-width:820px)", StringComparison.Ordinal)..];
+        Assert.That(collapseStep, Does.Contain("html:has(.header__mobile-menu),html:has(.header__mobile-menu) body{overflow:hidden}"));
+        Assert.That(collapseStep, Does.Contain("html:has(.header__mobile-menu){scrollbar-gutter:stable}"));
     }
 
     [Test]

@@ -353,6 +353,8 @@ public class HeaderViewModel : ViewModelBase, IDisposable
                 ".header__nav{display:none}" +
                 ".header__mobile-toggle{display:block}" +
                 ".header__mobile-menu{display:block}" +
+                "html:has(.header__mobile-menu),html:has(.header__mobile-menu) body{overflow:hidden}" +
+                "html:has(.header__mobile-menu){scrollbar-gutter:stable}" +
             "}" +
             "</style>";
     }

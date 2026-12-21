@@ -3,6 +3,48 @@
 All notable changes to the WitDocs packages (OutWit.Docs.Framework,
 OutWit.Docs.Generator, OutWit.Docs.Templates) are documented here.
 
+## Framework 2.4.1, Templates 2.5.2
+
+### Fix (Framework): a long mobile menu ran off the screen and could not scroll
+
+- **Bug:** the mobile menu (the burger panel, also shown in compact mode below
+  `header.collapseBreakpoint`) hangs below the sticky header with
+  `position: absolute` and had no height of its own. A menu longer than the
+  screen ran past its bottom edge, and the entries down there could not be
+  reached: scrolling moves the page behind, and the panel stays where it is.
+
+  Found on omnibuscloud.io: on a phone the menu ends below Vision and
+  Architecture, and Blog, About and Contact were out of reach. In a browser at
+  390×844 the panel ended at 1434px.
+
+- **Fix:** the panel now ends at the bottom of the viewport and scrolls inside
+  (`max-height: calc(100dvh - 100%)`, `overflow-y: auto`). The percentage is of
+  the header, the panel's containing block, so the rule needs no header height.
+  `dvh` follows a phone's browser toolbar, with `vh` as the fallback, and
+  `overscroll-behavior: contain` keeps a scroll that reaches the end of the menu
+  from moving the page behind it. A menu that fits looks as before.
+
+- **The page behind an open menu stands still.** Otherwise the page kept its own
+  scrollbar beside the menu's, and two scrollbars stood side by side. While the
+  panel is in the page (it is rendered only when the menu is open),
+  `html:has(.header__mobile-menu)` takes the page's overflow away, as the
+  lightbox already does, and `scrollbar-gutter: stable` keeps the gutter so the
+  header does not shift. The rule sits at 768px in the sheet and at the site's
+  `collapseBreakpoint` in the Header's generated style, so a window widened with
+  the menu open is never left without a scrollbar. A browser without `:has()`
+  keeps both scrollbars, as before.
+
+- Checked in Chromium against omnibuscloud.io with the new sheet in place of the
+  old one: at 390×844, 390×600, 1000×650 and 1000×1400 the panel ends at the
+  bottom of the viewport and Blog opens from it; with the old sheet it could not
+  be clicked. On a local build at 390×844 and 1000×650 (with Windows scrollbars
+  shown), the page does not move under an open menu, the header keeps its width,
+  the menu scrolls, and the page scrolls again once the menu is closed.
+
+- Sites reference the Framework by an exact version, so each site picks this up
+  when its csproj moves to 2.4.1. Templates 2.5.2 creates new sites with 2.4.1.
+  The Generator is unchanged.
+
 ## 2.5.1
 
 ### Fix (Generator): search and lists lost punctuation, and search lost whole sections

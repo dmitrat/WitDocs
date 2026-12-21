@@ -253,6 +253,13 @@
     background: var(--color-panel-bg);
     border-bottom: 1px solid var(--color-border);
     padding: 1rem;
+    /* Ends at the bottom of the viewport and scrolls inside; see the same rule
+       in outwit-framework.css. */
+    box-sizing: border-box;
+    max-height: calc(100vh - 100%);
+    max-height: calc(100dvh - 100%);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .header__mobile-nav {
@@ -313,5 +320,15 @@
 
     .header__mobile-menu {
         display: block;
+    }
+
+    /* The page behind an open menu stands still; see outwit-framework.css. */
+    html:has(.header__mobile-menu),
+    html:has(.header__mobile-menu) body {
+        overflow: hidden;
+    }
+
+    html:has(.header__mobile-menu) {
+        scrollbar-gutter: stable;
     }
 }

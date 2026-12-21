@@ -398,6 +398,17 @@ a:hover {
     background-color: var(--color-panel-bg);
     border-bottom: 1px solid var(--color-border);
     padding: var(--spacing-md);
+    /* The panel hangs below the sticky header. Without a height of its own a long
+       menu ran past the bottom of the screen and its last entries could not be
+       reached: the page behind scrolls, the panel does not move. A percentage here
+       is of the header (the panel's containing block), so the panel ends at the
+       bottom of the viewport and scrolls inside. dvh follows a phone's browser
+       toolbar; vh is the fallback for browsers without it. */
+    box-sizing: border-box;
+    max-height: calc(100vh - 100%);
+    max-height: calc(100dvh - 100%);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .header__mobile-nav {
@@ -432,6 +443,19 @@ a:hover {
 
     .header__mobile-menu {
         display: block;
+    }
+
+    /* The panel is in the page only while the menu is open. The page behind it
+       stands still then, so the menu's own scrollbar is the only one, and the
+       gutter keeps its width so the header does not shift. The Header repeats
+       this rule at the site's collapse width. */
+    html:has(.header__mobile-menu),
+    html:has(.header__mobile-menu) body {
+        overflow: hidden;
+    }
+
+    html:has(.header__mobile-menu) {
+        scrollbar-gutter: stable;
     }
 }
 
