@@ -2,10 +2,10 @@
   
   <!--
     OutWit.Docs.Framework MSBuild Targets
-    Automatically generates content index, sitemap, robots.txt, search index, RSS feed, and static HTML pages after publish
+    Automatically generates content index, sitemap, robots.txt, search index, RSS feed, and static HTML pages
     
     Usage:
-      - Automatically runs on Release builds after Publish
+      - Automatically runs at the start of every Release build, publish included
       - Set <OutWitGenerateContent>true</OutWitGenerateContent> to force generation
       - Set <OutWitGenerateInDebug>true</OutWitGenerateInDebug> to enable generation in Debug mode
       - Set <OutWitSiteUrl>https://example.com</OutWitSiteUrl> to specify site URL
@@ -124,14 +124,22 @@
   </Target>
 
   <!-- 
-    Target: OutWitGenerateContentAfterBuild
-    Runs after Build to generate all content files using the .NET Generator
+    Target: OutWitGenerateContentBeforeBuild
+    Generates all content files using the .NET Generator, before the build collects the
+    site's static files. The files go into the project's own wwwroot, and what was not
+    there when the build started has to reach it in time: generated after the build, the
+    sitemap and the feed were missing from the first publish of a fresh checkout, which
+    is every publish on a build server, and no generated file had a compressed copy.
   -->
-  <Target Name="OutWitGenerateContentAfterBuild" 
-          AfterTargets="Build" 
+  <Target Name="OutWitGenerateContentBeforeBuild" 
+          BeforeTargets="BeforeBuild" 
           Condition="'$(OutWitGenerateContent)' == 'true' AND Exists('$(OutWitContentPath)')">
     
     <Message Importance="high" Text="OutWit.Docs.Framework: Running content generator..." />
+
+    <ItemGroup>
+      <_OutWitFileBefore Include="wwwroot\**" />
+    </ItemGroup>
 
     <!--
       If the project ships a local tool manifest pinning the generator
@@ -186,6 +194,16 @@
 
     <Error Condition="'$(_OutWitGenExitCode)' != '0'"
            Text="OutWit content generation failed (exit code $(_OutWitGenExitCode)). The 'witdocs-generate' tool is missing or errored. Provide it via a local manifest (.config/dotnet-tools.json with 'outwit.docs.generator', then 'dotnet tool restore') or install it globally ('dotnet tool install -g OutWit.Docs.Generator'). Projects created from the OutWit template include the manifest automatically." />
+
+    <!--
+      The project's list of content files was read before the generator ran. Add the files
+      it has created since, and only those: a file the project leaves out on purpose stays
+      out. The metadata is what the SDK gives the files of wwwroot.
+    -->
+    <ItemGroup>
+      <_OutWitFileCreated Include="wwwroot\**" Exclude="@(_OutWitFileBefore);@(Content)" />
+      <Content Include="@(_OutWitFileCreated)" ExcludeFromSingleFile="true" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
 
     <Message Importance="high" Text="OutWit.Docs.Framework: Content generation complete." />
   </Target>

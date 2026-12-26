@@ -10,14 +10,14 @@
     <!-- Hosting provider for content generation -->
     <OutWitHostingProvider>{{HostingProvider}}</OutWitHostingProvider>
     
-    <!-- Enable content generation in Debug mode (for faster development) -->
+    <!-- Generate the content lists in Debug builds too, so dotnet run shows the content -->
     <OutWitGenerateInDebug>{{EnableDebugGeneration}}</OutWitGenerateInDebug>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
-    <PackageReference Include="OutWit.Docs.Framework" Version="2.4.2" />
+    <PackageReference Include="OutWit.Docs.Framework" Version="2.5.0" />
   </ItemGroup>
 
 </Project>

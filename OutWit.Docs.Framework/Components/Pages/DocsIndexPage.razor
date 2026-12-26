@@ -1,0 +1,39 @@
+@* DocsIndexPage - Reusable list of the documentation pages *@
+@inherits DocsIndexPageViewModel
+
+<SeoHead Title="@SeoTitle" Description="@SeoDescription" />
+
+<div class="container blog-page">
+    @if (!string.IsNullOrEmpty(Title))
+    {
+        <h1 class="blog-page__title">@Title</h1>
+    }
+    @if (!string.IsNullOrEmpty(Description))
+    {
+        <p class="blog-page__intro">@Description</p>
+    }
+
+    <LoadingState IsLoading="Loading"
+                  HasContent="Docs.Count > 0"
+                  LoadingText="Loading documentation..."
+                  NotFoundText="No documentation found.">
+        <SkeletonContent>
+            <div class="projects-list">
+                @for (int i = 0; i < 3; i++)
+                {
+                    <ContentCardSkeleton />
+                }
+            </div>
+        </SkeletonContent>
+        <ChildContent>
+            <div class="projects-list">
+                @foreach (var doc in Docs)
+                {
+                    <ContentCard Title="@doc.Title"
+                                 Url="@GetDocUrl(doc.Slug)"
+                                 Description="@(new MarkupString(doc.Description))" />
+                }
+            </div>
+        </ChildContent>
+    </LoadingState>
+</div>

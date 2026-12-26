@@ -36,7 +36,7 @@ dotnet add package OutWit.Docs.Framework
 
 ## Features
 
-- **Reusable Page Components** - HomePage, BlogListPage, ProjectPage, ArticlePage, DocsPage, etc.
+- **Reusable Page Components** - HomePage, BlogListPage, ProjectPage, ArticlePage, DocPage, etc.
 - **Markdown Content** - Write content in markdown with YAML frontmatter
 - **Syntax Highlighting + Copy** - Fenced code highlighted in C# (ColorCode), themed for light/dark, with a copy button — no client-side highlighter
 - **Pluggable Components** - Embed your own Blazor components in markdown via `[[Name ...]]` (`AddContentComponent<T>()`) — no framework changes
@@ -140,7 +140,7 @@ dotnet new witdocs --help
 | `--includeDocsSection` | Include documentation pages | false |
 | `--includeBlogSection` | Include blog pages | true |
 | `--includeProjectsSection` | Include projects pages | true |
-| `--enableDebugGeneration` | Generate content indices in Debug builds too | false |
+| `--enableDebugGeneration` | Generate content indices in Debug builds too, so `dotnet run` shows the content | true |
 
 ## Build and Deploy
 

@@ -43,7 +43,7 @@ dotnet new witdocs -n MySite \
 | `--includeDocsSection` | Include docs pages | false |
 | `--includeBlogSection` | Include blog pages | true |
 | `--includeProjectsSection` | Include projects pages | true |
-| `--enableDebugGeneration` | Generate content indices in Debug builds too | false |
+| `--enableDebugGeneration` | Generate content indices in Debug builds too, so `dotnet run` shows the content | true |
 
 ### Run your site
 

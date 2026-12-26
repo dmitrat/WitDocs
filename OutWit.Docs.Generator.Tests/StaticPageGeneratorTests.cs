@@ -440,6 +440,54 @@ public class StaticPageGeneratorTests
     }
 
     [Test]
+    public async Task GenerateAsyncTwiceKeepsEachPagesOwnHeadTest()
+    {
+        // The second run reads the home page the first one wrote. Its Open Graph block was
+        // taken for one already in place, and every page came out with the home page's
+        // canonical: a site published twice from one folder told search engines that all
+        // its pages are copies of the home page.
+        var tempDir = CreateTempDirectory();
+        CreateTemplate(tempDir);
+        SetupContentDirectory(tempDir, "blog", "2024-01-15-test-post.md", """
+            ---
+            title: Test Blog Post
+            description: Test description
+            publishDate: 2024-01-15
+            ---
+
+            Body.
+            """);
+
+        var config = new GeneratorConfig { OutputPath = tempDir };
+        var index = new ContentIndex { Blog = ["2024-01-15-test-post.md"] };
+        var home = Path.Combine(tempDir, "index.html");
+        var post = Path.Combine(tempDir, "blog", "test-post", "index.html");
+
+        try
+        {
+            await new StaticPageGenerator(config, AnalyticsSite("first"), "https://example.com", "Test Site").GenerateAsync(index);
+            var homeAfterFirst = await File.ReadAllTextAsync(home);
+            var postAfterFirst = await File.ReadAllTextAsync(post);
+
+            await new StaticPageGenerator(config, AnalyticsSite("first"), "https://example.com", "Test Site").GenerateAsync(index);
+
+            Assert.That(postAfterFirst, Does.Contain("<link rel=\"canonical\" href=\"https://example.com/blog/test-post/\" />"));
+            Assert.That(await File.ReadAllTextAsync(home), Is.EqualTo(homeAfterFirst));
+            Assert.That(await File.ReadAllTextAsync(post), Is.EqualTo(postAfterFirst));
+
+            // A changed setting reaches the pages too, instead of the snippet of the last run.
+            await new StaticPageGenerator(config, AnalyticsSite("second"), "https://example.com", "Test Site").GenerateAsync(index);
+            var postAfterChange = await File.ReadAllTextAsync(post);
+
+            Assert.That(postAfterChange, Is.EqualTo(postAfterFirst.Replace("\"first\"", "\"second\"")));
+        }
+        finally
+        {
+            Directory.Delete(tempDir, true);
+        }
+    }
+
+    [Test]
     public async Task GenerateAsyncRepeatedRunsKeepOnePrerenderBlockTest()
     {
         var tempDir = CreateTempDirectory();
@@ -633,6 +681,18 @@ public class StaticPageGeneratorTests
     {
         return System.Text.RegularExpressions.Regex.Replace(html, @"<script\b[^>]*>.*?</script\s*>", "",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+    }
+
+    private static SiteConfig AnalyticsSite(string websiteId)
+    {
+        return new SiteConfig
+        {
+            Analytics = new AnalyticsConfig
+            {
+                ScriptUrl = "https://stats.example.com/u.js",
+                WebsiteId = websiteId
+            }
+        };
     }
 
     private static int Occurrences(string text, string needle)

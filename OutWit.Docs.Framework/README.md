@@ -180,7 +180,8 @@ wwwroot/content/
 | BlogPostPage | /blog/{slug} | Individual blog post |
 | ProjectPage | /project/{slug} | Project detail page |
 | ArticlePage | /article/{slug} | Article with TOC |
-| DocsPage | /docs/{slug} | Documentation page |
+| DocsIndexPage | /docs | List of documentation pages |
+| DocPage | /docs/{slug} | Documentation page |
 | SearchPage | /search | Search results |
 | ContactPage | /contact | Contact form |
 | NotFoundPage | * | 404 page |
@@ -267,14 +268,16 @@ For faster development experience, enable content generation in Debug mode:
 
 This generates navigation and metadata indices during Debug builds, providing:
 - Instant menu rendering (no markdown parsing)
-- Fast list pages (BlogListPage, HomePage)
+- Fast list pages (BlogListPage, DocsIndexPage, HomePage)
 - Static HTML pages are NOT generated in Debug mode by default
 
-Without this option, the framework falls back to loading content directly (slower but works).
+Sites created from the template have this on. Without it, a Debug build generates nothing: the
+site shows the files that `content/index.json` lists, and a file added since the last generator
+run does not appear.
 
 ### Automatic Generation
 
-On Release build, the framework automatically runs the [OutWit.Docs.Generator](../OutWit.Docs.Generator/) tool to generate:
+At the start of a Release build, the framework automatically runs the [OutWit.Docs.Generator](../OutWit.Docs.Generator/) tool to generate:
 
 - `content/index.json` - Content manifest
 - `navigation-index.json` - Pre-built navigation menu data (v1.2.0+)

@@ -3,6 +3,64 @@
 All notable changes to the WitDocs packages (OutWit.Docs.Framework,
 OutWit.Docs.Generator, OutWit.Docs.Templates) are documented here.
 
+## Framework 2.5.0, Generator 2.5.3, Templates 2.5.4
+
+### Fix (Generator): publishing twice gave every page the home page's canonical
+
+- **Bug:** the generator reads `wwwroot/index.html` as the template and writes the
+  home page back to the same file. On the next run that file already had an Open
+  Graph block, so the generator added none, and every page kept the home page's
+  `canonical`, `og:url` and `og:image`. To a search engine the whole site was
+  copies of the home page.
+
+  It happened to any site generated twice from the same folder, so to every
+  second `dotnet publish` on one machine. A build server publishes from a fresh
+  checkout and was not affected.
+
+- **Fix:** the generator first takes out what an earlier run put into the head,
+  the Open Graph block and the analytics snippet. Repeated runs give the same
+  files, a changed analytics setting reaches the pages, and a site whose
+  `index.html` was already overwritten comes out right on the next run.
+
+### Fix (Framework): the first publish of a site had no sitemap.xml and feed.xml
+
+- **Bug:** the generator ran after the build, when the list of files to publish
+  was already made. `sitemap.xml` and `feed.xml` were missing from the first
+  publish of a fresh checkout, which on a build server is every publish.
+- **Fix:** the generator runs at the start of the build, and the files it creates
+  join the project's content. They now get compressed copies (`.br`, `.gz`) in the
+  first publish too.
+- The target is now called `OutWitGenerateContentBeforeBuild` (it was
+  `OutWitGenerateContentAfterBuild`). Nothing changes for a site that builds with
+  `OutWitGenerateContent=false` and runs the generator itself.
+
+### New (Framework): DocsIndexPage
+
+- `DocsIndexPage` lists the documentation pages in their order, for the `/docs`
+  route. The generator already prerendered that list, but there was no component
+  to show it in the running site.
+
+### Fix (Templates): a new site showed no documentation, and no content in `dotnet run`
+
+- **`--includeDocsSection true` gave empty pages.** They used `DocsPage` and
+  `DocsIndexPage`, which the framework did not have; Razor only warns about that
+  (RZ10012). They now use `DocPage` and the new `DocsIndexPage`, and a test checks
+  the components of every template page.
+- **The menu has the sections the site was created with.** Docs was never in it,
+  and Blog stayed there with `--includeBlogSection false`, a link to nowhere.
+- **`dotnet run` in a new site showed "No projects found" and "No blog posts
+  found".** The list of content files is made by the generator, which did not run in
+  Debug builds. `--enableDebugGeneration` is now on by default; it adds a second or
+  two to a build.
+
+An existing site gets the template fixes by hand: `DocPage` in `Pages/Docs.razor`,
+and `<OutWitGenerateInDebug>true</OutWitGenerateInDebug>` in the project file.
+
+Checked with sites created from the template with three sets of options, on SDK
+10.0.404 and 11.0.100: the first and the second publish give the same files, apart
+from the build date in `feed.xml`, and each page has its own canonical. Five live
+sites generated with the old and the new version are the same.
+
 ## Framework 2.4.2, Generator 2.5.2, Templates 2.5.3
 
 ### Dependencies: versions with published security fixes

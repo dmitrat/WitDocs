@@ -66,7 +66,7 @@ public partial class StaticPageGenerator
             return;
         }
 
-        m_templateHtml = await File.ReadAllTextAsync(templatePath, cancellationToken);
+        m_templateHtml = WithoutEarlierHeadBlocks(await File.ReadAllTextAsync(templatePath, cancellationToken));
 
         var stats = new GenerationStats();
 
@@ -603,6 +603,22 @@ public partial class StaticPageGenerator
     }
 
     /// <summary>
+    /// The template without the head blocks an earlier run wrote into it: the Open Graph
+    /// block with the canonical link, and the analytics snippet.
+    ///
+    /// The template is the output directory's own index.html, and the home page is written
+    /// back to that file, so a second run reads the first run's home page. Both blocks are
+    /// added only where the page has none yet, so every page of the second run kept the
+    /// home page's canonical, og:url and og:image. Each pattern takes exactly what its
+    /// insertion added, so repeated runs give the same file.
+    /// </summary>
+    private static string WithoutEarlierHeadBlocks(string html)
+    {
+        html = OpenGraphBlockRegex().Replace(html, "");
+        return AnalyticsBlockRegex().Replace(html, "");
+    }
+
+    /// <summary>
     /// The template's own loading indicator: the inner content of
     /// &lt;div id="app"&gt;, with any earlier injection of ours unwrapped.
     ///
@@ -765,6 +781,12 @@ public partial class StaticPageGenerator
 
     [GeneratedRegex(@"<meta\s+name=""description""\s+content=""[^""]*""[^>]*>")]
     private static partial Regex MetaDescriptionRegex();
+
+    [GeneratedRegex(@"(\r?\n)?[ \t]*<!-- Open Graph \(SSG\) -->.*?<link rel=""canonical""[^>]*>(\r?\n)?", RegexOptions.Singleline)]
+    private static partial Regex OpenGraphBlockRegex();
+
+    [GeneratedRegex(@"(\r?\n)?[ \t]*<!-- Analytics \(SSG\) -->\s*<script\b[^>]*></script>(\r?\n)?")]
+    private static partial Regex AnalyticsBlockRegex();
 
     [GeneratedRegex(@"<div\b[^>]*\bid\s*=\s*[""']app[""'][^>]*>", RegexOptions.IgnoreCase)]
     private static partial Regex AppDivOpenRegex();

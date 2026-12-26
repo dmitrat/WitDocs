@@ -86,8 +86,8 @@
     "enableDebugGeneration": {
       "type": "parameter",
       "datatype": "bool",
-      "description": "Enable content generation in Debug mode (slower builds, but no loading delay)",
-      "defaultValue": "false"
+      "description": "Generate the content lists in Debug builds too, so dotnet run shows the content (adds a second or two to a build)",
+      "defaultValue": "true"
     },
     "hostingProvider": {
       "type": "parameter",

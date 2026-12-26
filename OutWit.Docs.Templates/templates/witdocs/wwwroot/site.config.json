@@ -9,10 +9,18 @@
       "title": "Home",
       "href": "/"
     },
+//#if (includeDocsSection)
+    {
+      "title": "Docs",
+      "href": "/docs"
+    },
+//#endif
+//#if (includeBlogSection)
     {
       "title": "Blog",
       "href": "/blog"
     },
+//#endif
     {
       "title": "Contact",
       "href": "/contact"
