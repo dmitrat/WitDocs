@@ -4,6 +4,7 @@
 <SearchPage Query="@Query" />
 
 @code {
-    [SupplyParameterFromQuery]
+    // The header search opens /search?q=...
+    [SupplyParameterFromQuery(Name = "q")]
     public string? Query { get; set; }
 }

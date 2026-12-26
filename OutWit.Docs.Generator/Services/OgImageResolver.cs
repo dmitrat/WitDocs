@@ -5,12 +5,17 @@ namespace OutWit.Docs.Generator.Services;
 /// <summary>
 /// Chooses the <c>og:image</c> of a generated page. A page with a cover of its own
 /// (frontmatter <c>featuredImage</c>) shares that cover; every other page shares the
-/// card <see cref="OgImageGenerator"/> renders for it.
+/// card <see cref="OgImageGenerator"/> rendered for it, and without a card the site's
+/// <c>seo.defaultImage</c>.
 /// </summary>
 /// <remarks>
+/// Cards are optional, so a card counts only when its file is there: the generator renders
+/// the cards before the pages. A page with nothing to share gets no <c>og:image</c>, which
+/// is better than one that leads nowhere.
+///
 /// A cover is used only when a social network can show it: a raster image (PNG, JPEG,
 /// GIF or WebP) given by an absolute http(s) URL, or a site path whose file exists in the
-/// output directory. Anything else falls back to the generated card with a warning, so a
+/// output directory. Anything else is passed over with a warning, so a
 /// typo in the frontmatter never ships a broken preview.
 /// </remarks>
 public sealed class OgImageResolver
@@ -18,6 +23,8 @@ public sealed class OgImageResolver
     #region Constants
 
     private const string OG_IMAGES_PATH = "og-images";
+
+    private const string DEFAULT_CARD = "default";
 
     #endregion
 
@@ -32,6 +39,7 @@ public sealed class OgImageResolver
 
     private readonly string m_siteUrl;
     private readonly string m_outputPath;
+    private readonly string m_siteImage;
 
     #endregion
 
@@ -42,10 +50,12 @@ public sealed class OgImageResolver
     /// </summary>
     /// <param name="siteUrl">The site's base URL, e.g. <c>https://example.com</c>.</param>
     /// <param name="outputPath">The output directory (wwwroot) a site path is checked against.</param>
-    public OgImageResolver(string siteUrl, string outputPath)
+    /// <param name="defaultImage">The site's <c>seo.defaultImage</c>, if any.</param>
+    public OgImageResolver(string siteUrl, string outputPath, string? defaultImage = null)
     {
         m_siteUrl = siteUrl.TrimEnd('/');
         m_outputPath = outputPath;
+        m_siteImage = FromImage(defaultImage, null) ?? GeneratedCard(DEFAULT_CARD) ?? "";
     }
 
     #endregion
@@ -54,36 +64,38 @@ public sealed class OgImageResolver
 
     /// <summary>
     /// The og:image of a content page: its cover when it has a usable one, otherwise
-    /// the card generated for it, named <c>{folder}-{slug}.png</c>.
+    /// the card generated for it, named <c>{folder}-{slug}.png</c>, or the site's image.
     /// </summary>
     /// <param name="frontmatter">The page's frontmatter, if any.</param>
     /// <param name="folderName">The content folder (plural, e.g. <c>projects</c>), which names the card.</param>
     /// <param name="slug">The page's slug.</param>
-    /// <returns>An absolute URL.</returns>
+    /// <returns>An absolute URL, or an empty string when there is nothing to share.</returns>
     public string ForContentPage(FrontmatterData? frontmatter, string folderName, string slug)
     {
         return FromFeaturedImage(frontmatter?.FeaturedImage, $"{folderName}/{slug}")
-               ?? $"{m_siteUrl}/{OG_IMAGES_PATH}/{folderName}-{slug}.png";
+               ?? GeneratedCard($"{folderName}-{slug}")
+               ?? m_siteImage;
     }
 
     /// <summary>
     /// The og:image of a page with no content file behind it, from its URL:
-    /// the home page gets <c>default.png</c>, <c>/{type}/{slug}/</c> gets <c>{type}-{slug}.png</c>.
+    /// the home page gets <c>default.png</c>, <c>/{type}/{slug}/</c> gets <c>{type}-{slug}.png</c>,
+    /// and every other page, or one without a card, gets the site's image.
     /// </summary>
     /// <param name="canonicalUrl">The page's canonical URL.</param>
-    /// <returns>An absolute URL, or an empty string for a page without an image.</returns>
+    /// <returns>An absolute URL, or an empty string when there is nothing to share.</returns>
     public string ForUrl(string canonicalUrl)
     {
         var urlPath = canonicalUrl.Replace(m_siteUrl, "").Trim('/');
 
         if (string.IsNullOrEmpty(urlPath))
-            return $"{m_siteUrl}/{OG_IMAGES_PATH}/default.png";
+            return GeneratedCard(DEFAULT_CARD) ?? m_siteImage;
 
         var segments = urlPath.Split('/');
         if (segments.Length >= 2)
-            return $"{m_siteUrl}/{OG_IMAGES_PATH}/{segments[0]}-{segments[1]}.png";
+            return GeneratedCard($"{segments[0]}-{segments[1]}") ?? m_siteImage;
 
-        return "";
+        return m_siteImage;
     }
 
     /// <summary>
@@ -95,10 +107,29 @@ public sealed class OgImageResolver
     /// <returns>An absolute URL, or <c>null</c>.</returns>
     public string? FromFeaturedImage(string? featuredImage, string pageName)
     {
-        if (string.IsNullOrWhiteSpace(featuredImage))
+        return FromImage(featuredImage, pageName);
+    }
+
+    #endregion
+
+    #region Tools
+
+    /// <summary>
+    /// The absolute URL of the card with this name, or <c>null</c> when it was not rendered.
+    /// </summary>
+    private string? GeneratedCard(string name)
+    {
+        return File.Exists(Path.Combine(m_outputPath, OG_IMAGES_PATH, $"{name}.png"))
+            ? $"{m_siteUrl}/{OG_IMAGES_PATH}/{name}.png"
+            : null;
+    }
+
+    private string? FromImage(string? image, string? pageName)
+    {
+        if (string.IsNullOrWhiteSpace(image))
             return null;
 
-        var value = featuredImage.Trim();
+        var value = image.Trim();
 
         // On Unix "/img/x.png" parses as an absolute file:// URI, so check the scheme.
         if (Uri.TryCreate(value, UriKind.Absolute, out var absolute)
@@ -116,11 +147,7 @@ public sealed class OgImageResolver
         return FromSitePath(value, pageName);
     }
 
-    #endregion
-
-    #region Tools
-
-    private string? FromSitePath(string value, string pageName)
+    private string? FromSitePath(string value, string? pageName)
     {
         var queryStart = value.IndexOfAny(['?', '#']);
         var path = queryStart < 0 ? value : value[..queryStart];
@@ -161,9 +188,16 @@ public sealed class OgImageResolver
         return SOCIAL_IMAGE_EXTENSIONS.Contains(Path.GetExtension(path));
     }
 
-    private static void Warn(string pageName, string value, string reason)
+    /// <summary>
+    /// Report a cover that cannot be used. The site's own image has no page name and is not
+    /// reported: the default in the settings is a path that many sites never fill.
+    /// </summary>
+    private static void Warn(string? pageName, string value, string reason)
     {
-        Console.WriteLine($"    Warning: {pageName}: featuredImage '{value}' {reason}; og:image uses the generated card.");
+        if (pageName == null)
+            return;
+
+        Console.WriteLine($"    Warning: {pageName}: featuredImage '{value}' {reason}; it is not used as og:image.");
     }
 
     #endregion

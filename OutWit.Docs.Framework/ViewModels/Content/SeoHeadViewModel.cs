@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
 using OutWit.Common.MVVM.Blazor.ViewModels;
@@ -198,44 +199,41 @@ public class SeoHeadViewModel : ViewModelBase
     /// <summary>
     /// Generate JSON-LD structured data for articles.
     /// </summary>
-    protected string? JsonLdScript
+    protected string? JsonLdScript => OgType != "article"
+        ? null
+        : BuildJsonLd(Title, Description, Author, m_siteName, PublishDate, m_resolvedCanonicalUrl);
+
+    /// <summary>
+    /// The JSON-LD description of an article. A page without a date gets no date: search
+    /// engines show the one they are given, and "today" would be a new date every day.
+    /// </summary>
+    internal static string BuildJsonLd(string? title, string description, string? author, string? siteName, DateTime? publishDate, string? url)
     {
-        get
+        var authorName = !string.IsNullOrEmpty(author) ? author : siteName ?? "Unknown";
+        var datePublished = publishDate.HasValue
+            ? $"\n  \"datePublished\": \"{publishDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}\","
+            : string.Empty;
+
+        return $$"""
         {
-            if (OgType != "article")
-                return null;
-
-            var authorName = !string.IsNullOrEmpty(Author) ? Author : m_siteName ?? "Unknown";
-            var datePublished = PublishDate?.ToString("yyyy-MM-dd") ?? DateTime.Now.ToString("yyyy-MM-dd");
-            
-            // Escape strings for JSON
-            var escapedTitle = EscapeJsonString(Title ?? "");
-            var escapedDescription = EscapeJsonString(Description);
-            var escapedAuthor = EscapeJsonString(authorName);
-            var escapedSiteName = EscapeJsonString(m_siteName ?? "");
-
-            return $$"""
-            {
-              "@context": "https://schema.org",
-              "@type": "Article",
-              "headline": "{{escapedTitle}}",
-              "description": "{{escapedDescription}}",
-              "datePublished": "{{datePublished}}",
-              "author": {
-                "@type": "Person",
-                "name": "{{escapedAuthor}}"
-              },
-              "publisher": {
-                "@type": "Organization",
-                "name": "{{escapedSiteName}}"
-              },
-              "mainEntityOfPage": {
-                "@type": "WebPage",
-                "@id": "{{EscapeJsonString(m_resolvedCanonicalUrl ?? "")}}"
-              }
-            }
-            """;
+          "@context": "https://schema.org",
+          "@type": "Article",
+          "headline": "{{EscapeJsonString(title ?? "")}}",
+          "description": "{{EscapeJsonString(description)}}",{{datePublished}}
+          "author": {
+            "@type": "Person",
+            "name": "{{EscapeJsonString(authorName)}}"
+          },
+          "publisher": {
+            "@type": "Organization",
+            "name": "{{EscapeJsonString(siteName ?? "")}}"
+          },
+          "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": "{{EscapeJsonString(url ?? "")}}"
+          }
         }
+        """;
     }
     
     private static string EscapeJsonString(string value)

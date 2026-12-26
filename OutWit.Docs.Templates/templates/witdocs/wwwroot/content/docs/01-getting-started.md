@@ -4,8 +4,6 @@ description: 'Introduction to the documentation.'
 order: 1
 ---
 
-# Getting Started
-
 Welcome to the documentation! This is a sample docs page.
 
 ## Installation

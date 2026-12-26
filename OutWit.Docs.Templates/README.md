@@ -93,22 +93,13 @@ MySite/
 1. **Colors**: Edit `wwwroot/css/theme.css`
 2. **Navigation**: Edit `wwwroot/site.config.json`
 3. **Content**: Add markdown files to `wwwroot/content/` folders
-4. **Logo**: Replace `wwwroot/images/logo.svg`
+4. **Logo**: Replace `wwwroot/images/logo-light.svg` and `wwwroot/images/logo-dark.svg`
+
+Guides and reference: [witdocs.io/docs](https://witdocs.io/docs/).
 
 ## What's New
 
-### v1.4.x
-- **Syntax-highlighted code blocks** with a copy button (pure C#, no JS to write).
-- **Pluggable markdown components** — register your own with
-  `services.AddContentComponent<T>("Name")` and use `[[Name ...]]` in markdown.
-- **Smoother / SEO-friendly loading**: inline theme background (no white flash),
-  no-JS-readable pre-rendered content, trailing-slash canonical URLs.
-- **Local tool manifest** so new projects build without a global generator install;
-  shipped `.gitignore` for generated assets; `siteDescription` template option.
-
-### v1.3.x
-- Skeleton loading components, content-metadata index for fast lists, optional
-  Debug-mode generation, and direct single-item content loading.
+See the [changelog](https://github.com/dmitrat/WitDocs/blob/main/CHANGELOG.md).
 
 ## Uninstall
 

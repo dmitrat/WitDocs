@@ -35,6 +35,15 @@ public class TemplatePagesTests
         }
     }
 
+    [Test]
+    public void SearchPageReadsTheQueryOfTheHeaderSearchTest()
+    {
+        // HeaderViewModel opens /search?q=..., and a query parameter binds by name.
+        var markup = File.ReadAllText(Path.Combine(TemplatePagesRoot(), "Search.razor"));
+
+        Assert.That(markup, Does.Contain("[SupplyParameterFromQuery(Name = \"q\")]"));
+    }
+
     #endregion
 
     #region Tools

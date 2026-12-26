@@ -46,7 +46,7 @@ public partial class StaticPageGenerator
         // (auto heading ids for anchors, task lists, emoji, frontmatter handling),
         // honoring the site's raw-HTML policy.
         m_markdown = new MarkdownService(siteConfig?.AllowRawHtml ?? true);
-        m_ogImages = new OgImageResolver(m_siteUrl, config.OutputPath);
+        m_ogImages = new OgImageResolver(m_siteUrl, config.OutputPath, siteConfig?.Seo.DefaultImage);
     }
 
     #endregion

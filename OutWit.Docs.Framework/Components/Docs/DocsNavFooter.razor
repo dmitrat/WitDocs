@@ -1,7 +1,7 @@
 @using OutWit.Docs.Framework.Models
 @inherits DocsNavFooterViewModel
 
-<div class="docs-nav-footer">
+<nav class="docs-nav-footer" aria-label="Previous and next page">
     <div class="docs-nav-footer__links">
         @if (Previous != null)
         {
@@ -23,4 +23,4 @@
             </a>
         }
     </div>
-</div>
+</nav>

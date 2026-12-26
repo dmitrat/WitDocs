@@ -75,3 +75,11 @@
 .page-header__tags {
     margin-top: 0.5rem;
 }
+
+/* A wide table in content scrolls inside itself on a phone, and the page stays in place */
+@media (max-width: 768px) {
+    .prose table {
+        display: block;
+        overflow-x: auto;
+    }
+}

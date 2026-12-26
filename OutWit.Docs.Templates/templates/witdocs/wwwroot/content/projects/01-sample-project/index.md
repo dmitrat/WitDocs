@@ -9,8 +9,6 @@ showInMenu: true
 order: 1
 ---
 
-# Sample Project
-
 This is a sample project page. You can find this file at `wwwroot/content/projects/01-sample-project/index.md`.
 
 ## Features

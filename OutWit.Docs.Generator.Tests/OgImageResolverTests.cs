@@ -59,6 +59,8 @@ public class OgImageResolverTests
     [Test]
     public void ForContentPageWithoutCoverUsesGeneratedCardTest()
     {
+        CreateFile("og-images", "blog-post.png");
+        CreateFile("og-images", "projects-omnibus.png");
         var resolver = new OgImageResolver(SITE_URL, m_outputDir);
 
         Assert.Multiple(() =>
@@ -75,6 +77,7 @@ public class OgImageResolverTests
     [Test]
     public void ForContentPageWithMissingCoverFileUsesGeneratedCardTest()
     {
+        CreateFile("og-images", "blog-post.png");
         var resolver = new OgImageResolver(SITE_URL, m_outputDir);
 
         var url = resolver.ForContentPage(Cover("/img/blog/typo.png"), "blog", "post");
@@ -87,11 +90,30 @@ public class OgImageResolverTests
     {
         // Social networks do not render SVG previews, even when the file exists.
         CreateFile("img", "blog", "cover.svg");
+        CreateFile("og-images", "blog-post.png");
         var resolver = new OgImageResolver(SITE_URL, m_outputDir);
 
         var url = resolver.ForContentPage(Cover("/img/blog/cover.svg"), "blog", "post");
 
         Assert.That(url, Is.EqualTo("https://example.com/og-images/blog-post.png"));
+    }
+
+    [Test]
+    public void ForContentPageWithoutCardUsesTheSiteImageTest()
+    {
+        // Cards are off by default, and every page used to name one that did not exist.
+        CreateFile("images", "social-card.png");
+        var resolver = new OgImageResolver(SITE_URL, m_outputDir, "/images/social-card.png");
+
+        Assert.That(resolver.ForContentPage(null, "blog", "post"), Is.EqualTo("https://example.com/images/social-card.png"));
+    }
+
+    [Test]
+    public void ForContentPageWithNothingToShareIsEmptyTest()
+    {
+        var resolver = new OgImageResolver(SITE_URL, m_outputDir, "/images/social-card.png");
+
+        Assert.That(resolver.ForContentPage(null, "blog", "post"), Is.Empty);
     }
 
     #endregion
@@ -199,14 +221,37 @@ public class OgImageResolverTests
     [Test]
     public void ForUrlMapsHomeAndTypedPagesTest()
     {
+        CreateFile("og-images", "default.png");
+        CreateFile("og-images", "blog-post.png");
         var resolver = new OgImageResolver(SITE_URL, m_outputDir);
 
         Assert.Multiple(() =>
         {
             Assert.That(resolver.ForUrl("https://example.com/"), Is.EqualTo("https://example.com/og-images/default.png"));
             Assert.That(resolver.ForUrl("https://example.com/blog/post/"), Is.EqualTo("https://example.com/og-images/blog-post.png"));
-            Assert.That(resolver.ForUrl("https://example.com/about/"), Is.Empty);
+            Assert.That(resolver.ForUrl("https://example.com/blog/"), Is.EqualTo("https://example.com/og-images/default.png"));
         });
+    }
+
+    [Test]
+    public void ForUrlWithoutCardsUsesTheSiteImageTest()
+    {
+        CreateFile("images", "social-card.png");
+        var resolver = new OgImageResolver(SITE_URL, m_outputDir, "/images/social-card.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(resolver.ForUrl("https://example.com/"), Is.EqualTo("https://example.com/images/social-card.png"));
+            Assert.That(resolver.ForUrl("https://example.com/blog/"), Is.EqualTo("https://example.com/images/social-card.png"));
+        });
+    }
+
+    [Test]
+    public void ForUrlWithNothingToShareIsEmptyTest()
+    {
+        var resolver = new OgImageResolver(SITE_URL, m_outputDir);
+
+        Assert.That(resolver.ForUrl("https://example.com/"), Is.Empty);
     }
 
     #endregion
@@ -226,6 +271,7 @@ public class OgImageResolverTests
     [Test]
     public async Task StaticPageWithMissingCoverSharesGeneratedCardTest()
     {
+        CreateFile("og-images", "blog-post.png");
         var page = await GeneratePostAsync("featuredImage: '/img/blog/typo.png'");
 
         Assert.That(page, Does.Contain("<meta property=\"og:image\" content=\"https://example.com/og-images/blog-post.png\" />"));

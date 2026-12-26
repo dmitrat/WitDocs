@@ -152,19 +152,15 @@ dotnet run
 
 ### Production Build
 
-**Prerequisite:** Install the Generator tool:
-
 ```bash
-dotnet tool install -g OutWit.Docs.Generator
+dotnet publish -c Release -o publish
 ```
 
-Then build in Release mode:
+The site is in `publish/wwwroot`. A site created from the template pins the Generator in
+its tool manifest and restores it by itself. A project without a manifest needs the
+Generator installed once: `dotnet tool install -g OutWit.Docs.Generator`.
 
-```bash
-dotnet build -c Release
-```
-
-The framework automatically runs the Generator to create:
+A Release build runs the Generator, which creates:
 - `content/index.json` - Content manifest
 - `sitemap.xml` - SEO sitemap
 - `robots.txt` - Crawler rules
@@ -186,10 +182,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
       
@@ -197,16 +193,16 @@ jobs:
         run: dotnet publish -c Release -o publish
       
       - name: Deploy
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: your-site
-          directory: publish/wwwroot
+          command: pages deploy publish/wwwroot --project-name=your-site --branch=main
 ```
 
 ## Documentation
 
+- [witdocs.io/docs](https://witdocs.io/docs/) - Guides and reference
 - [OutWit.Docs.Framework README](OutWit.Docs.Framework/README.md) - Detailed framework documentation
 - [OutWit.Docs.Generator README](OutWit.Docs.Generator/README.md) - Generator CLI documentation
 - [OutWit.Docs.Templates README](OutWit.Docs.Templates/README.md) - Template usage guide

@@ -1,4 +1,5 @@
 using Markdig;
+using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using YamlDotNet.Serialization;
@@ -153,9 +154,13 @@ public partial class MarkdownService
     }
 
     /// <summary>
-    /// Extract table of contents from markdown.
+    /// Extract table of contents from markdown. An entry has the id the rendered heading
+    /// has, and the text a reader sees in it.
     /// </summary>
-    public List<TocEntry> ExtractTableOfContents(string markdown)
+    /// <param name="markdown">The markdown content.</param>
+    /// <param name="maxDepth">The deepest heading level to include (2 = H1 and H2); all levels when null.</param>
+    /// <returns>The headings as a tree.</returns>
+    public List<TocEntry> ExtractTableOfContents(string markdown, int? maxDepth = null)
     {
         var document = Markdown.Parse(markdown, Pipeline);
         var entries = new List<TocEntry>();
@@ -163,8 +168,16 @@ public partial class MarkdownService
 
         foreach (var heading in document.Descendants<HeadingBlock>())
         {
+            if (heading.Level > maxDepth)
+                continue;
+
             var text = GetHeadingText(heading);
-            var id = SlugGenerator.GenerateSlug(text);
+            if (string.IsNullOrEmpty(text))
+                continue;
+
+            // The pipeline gives every heading its id while parsing, "-1" for a repeated
+            // one included. A slug made from the text here would only resemble it.
+            var id = heading.TryGetAttributes()?.Id ?? SlugGenerator.GenerateSlug(text);
             var entry = new TocEntry
             {
                 Id = id,
@@ -224,10 +237,19 @@ public partial class MarkdownService
 
     private static string GetHeadingText(HeadingBlock heading)
     {
-        var inline = heading.Inline;
-        if (inline == null) return string.Empty;
-        
-        return string.Concat(inline.Descendants<LiteralInline>().Select(l => l.Content.ToString()));
+        if (heading.Inline == null)
+            return string.Empty;
+
+        var parts = heading.Inline.Descendants().Select(inline => inline switch
+        {
+            LiteralInline literal => literal.Content.ToString(),
+            CodeInline code => code.Content,
+            HtmlEntityInline entity => entity.Transcoded.ToString(),
+            LineBreakInline => " ",
+            _ => string.Empty
+        });
+
+        return string.Concat(parts).Trim();
     }
 
     #endregion

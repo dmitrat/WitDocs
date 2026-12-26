@@ -5,6 +5,21 @@
 window.outwit = window.outwit || {};
 
 /**
+ * GitHub Pages answers an address it has no file for with the 404.html the generator
+ * writes, which keeps the address and opens the home page. Put the address back before
+ * Blazor starts, so that the page the visitor asked for opens.
+ */
+(function () {
+    try {
+        const path = sessionStorage.getItem('redirectPath');
+        if (!path) return;
+
+        sessionStorage.removeItem('redirectPath');
+        history.replaceState(null, '', path);
+    } catch (_) { /* no storage, or an address the browser refuses: stay on the home page */ }
+})();
+
+/**
  * Copy-to-clipboard for code blocks. A single delegated listener handles every
  * .code-copy button — including those Blazor renders later — so the markdown
  * author never writes any JS.

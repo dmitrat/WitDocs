@@ -90,20 +90,21 @@ public class ContentGenerator
             await hostingConfigGenerator.GenerateAsync(cancellationToken);
         }
 
-        // Step 8: Generate static HTML pages (SSG)
-        if (m_config.GenerateStaticPages)
-        {
-            Console.WriteLine("Generating static HTML pages...");
-            var staticPageGenerator = new StaticPageGenerator(m_config, siteConfig, siteUrl, siteConfig?.SiteName ?? "WitDocs");
-            await staticPageGenerator.GenerateAsync(contentIndex, cancellationToken);
-        }
-
-        // Step 9: Generate OG images (requires Playwright)
+        // Step 8: Generate OG images (requires Playwright). Before the pages: a page names
+        // its image only when the file is there.
         if (m_config.GenerateOgImages)
         {
             Console.WriteLine("Generating OG images...");
             await using var ogImageGenerator = new OgImageGenerator(m_config, siteConfig, siteUrl, siteConfig?.SiteName ?? "WitDocs");
             await ogImageGenerator.GenerateAsync(contentIndex, cancellationToken);
+        }
+
+        // Step 9: Generate static HTML pages (SSG)
+        if (m_config.GenerateStaticPages)
+        {
+            Console.WriteLine("Generating static HTML pages...");
+            var staticPageGenerator = new StaticPageGenerator(m_config, siteConfig, siteUrl, siteConfig?.SiteName ?? "WitDocs");
+            await staticPageGenerator.GenerateAsync(contentIndex, cancellationToken);
         }
 
         Console.WriteLine();

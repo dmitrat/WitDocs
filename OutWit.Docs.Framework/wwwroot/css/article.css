@@ -89,6 +89,11 @@
     /* Prevent grid blowout */
 }
 
+/* A page without headings has no table of contents, and the text takes its column too */
+.article-content--full {
+    grid-column: 1 / -1;
+}
+
 .article-content__header {
     margin-bottom: 2.5rem;
     padding-bottom: 2rem;
@@ -191,6 +196,48 @@
     background: rgba(255, 255, 255, 0.02);
 }
 
+/* Links to the previous and the next documentation page */
+.docs-nav-footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.docs-nav-footer__links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.docs-nav-footer__link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.875rem 1.125rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    text-decoration: none;
+    transition: border-color 0.15s ease;
+}
+
+.docs-nav-footer__link:hover {
+    border-color: var(--color-accent-green);
+}
+
+.docs-nav-footer__link--next {
+    text-align: right;
+}
+
+.docs-nav-footer__label {
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+}
+
+.docs-nav-footer__title {
+    color: var(--color-text-heading);
+    font-weight: 500;
+}
+
 /* Responsive: Hide TOC on mobile */
 @media (max-width: 900px) {
     .article-layout {
@@ -210,6 +257,10 @@
 @media (max-width: 600px) {
     .article-content__title {
         font-size: 1.75rem;
+    }
+
+    .docs-nav-footer__links {
+        grid-template-columns: 1fr;
     }
 
     .article-content__body {

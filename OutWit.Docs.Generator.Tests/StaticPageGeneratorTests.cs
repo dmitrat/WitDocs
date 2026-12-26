@@ -84,6 +84,45 @@ public class StaticPageGeneratorTests
     }
 
     [Test]
+    public async Task GenerateAsyncKeepsAComponentShownAsAnExampleTest()
+    {
+        // Arrange - a page about the component syntax: the one in the code block is the
+        // subject of the page, the one outside it is a component and has no static form.
+        var tempDir = CreateTempDirectory();
+        CreateTemplate(tempDir);
+        SetupContentDirectory(tempDir, "docs", "01-components.md", """
+            ---
+            title: Components
+            ---
+
+            [[YouTube videoId="shown"]]
+
+            ```markdown
+            [[YouTube videoId="example"]]
+            ```
+            """);
+
+        var config = new GeneratorConfig { OutputPath = tempDir };
+        var generator = new StaticPageGenerator(config, null, "https://example.com", "Test Site");
+        var index = new ContentIndex { Docs = ["01-components.md"] };
+
+        try
+        {
+            // Act
+            await generator.GenerateAsync(index);
+
+            // Assert
+            var content = await File.ReadAllTextAsync(Path.Combine(tempDir, "docs", "components", "index.html"));
+            Assert.That(content, Does.Contain("[[YouTube videoId=&quot;example&quot;]]"));
+            Assert.That(content, Does.Not.Contain("shown"));
+        }
+        finally
+        {
+            Directory.Delete(tempDir, true);
+        }
+    }
+
+    [Test]
     public async Task GenerateAsyncContentPageReferencesFolderNamedOgImageTest()
     {
         // Arrange — a "projects" content page lives at the singular route /project/{slug}/,
@@ -101,6 +140,7 @@ public class StaticPageGeneratorTests
             # OmnibusCloud
             Body.
             """);
+        CreateCard(tempDir, "projects-omnibus-cloud.png");
 
         var config = new GeneratorConfig { OutputPath = tempDir };
         var generator = new StaticPageGenerator(config, null, "https://example.com", "Test Site");
@@ -235,6 +275,7 @@ public class StaticPageGeneratorTests
                 new ContentSectionConfig { Folder = "vision", Route = "vision", LandingPage = true }
             ]
         };
+        CreateCard(tempDir, "vision-the-ultracomputer.png");
         var config = new GeneratorConfig { OutputPath = tempDir };
         var generator = new StaticPageGenerator(config, siteConfig, "https://example.com", "Test Site");
         var index = new ContentIndex
@@ -721,6 +762,12 @@ public class StaticPageGeneratorTests
             <body><div id="app">Loading...</div></body>
             </html>
             """);
+    }
+
+    private static void CreateCard(string dir, string fileName)
+    {
+        Directory.CreateDirectory(Path.Combine(dir, "og-images"));
+        File.WriteAllBytes(Path.Combine(dir, "og-images", fileName), [0x89, 0x50, 0x4E, 0x47]);
     }
 
     private static void SetupContentDirectory(string rootDir, string folder, string filename, string content)

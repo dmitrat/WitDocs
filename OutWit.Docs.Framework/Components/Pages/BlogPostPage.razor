@@ -2,7 +2,10 @@
 @inherits BlogPostPageViewModel
 
 <SeoHead Title="@(Loading ? null : Post?.Title ?? "Blog Post")" SiteTitle="@SiteName" Description="@(Post?.Description ?? "")"
-         CanonicalUrl="@(string.IsNullOrEmpty(Post?.CanonicalUrl) ? null : Post!.CanonicalUrl)" />
+         CanonicalUrl="@(string.IsNullOrEmpty(Post?.CanonicalUrl) ? null : Post!.CanonicalUrl)"
+         Author="@Post?.Author"
+         PublishDate="@(Post != null && Post.PublishDate != default ? Post.PublishDate : null)"
+         OgType="article" />
 
 <article class="container blog-post">
     <LoadingState IsLoading="Loading"

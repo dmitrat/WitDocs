@@ -44,6 +44,22 @@
                                                                @onclick:preventDefault>
                                                                 @child.Title
                                                             </a>
+                                                            @if (child.Children.Count > 0)
+                                                            {
+                                                                <ul class="article-toc__sublist">
+                                                                    @foreach (var grandchild in child.Children)
+                                                                    {
+                                                                        <li class="article-toc__item article-toc__item--level-@grandchild.Level">
+                                                                            <a href="#@grandchild.Id"
+                                                                               class="article-toc__link @(grandchild.Id == ActiveHeadingId ? "article-toc__link--active" : "")"
+                                                                               @onclick="() => ScrollToHeading(grandchild.Id)"
+                                                                               @onclick:preventDefault>
+                                                                                @grandchild.Title
+                                                                            </a>
+                                                                        </li>
+                                                                    }
+                                                                </ul>
+                                                            }
                                                         </li>
                                                     }
                                                 </ul>
@@ -69,22 +85,7 @@
                     @* Navigation to prev/next doc *@
                     @if (Doc.PreviousPage != null || Doc.NextPage != null)
                     {
-                        <nav class="doc-nav">
-                            @if (Doc.PreviousPage != null)
-                            {
-                                <a href="/docs/@Doc.PreviousPage.Slug" class="doc-nav__link doc-nav__link--prev">
-                                    <span class="doc-nav__label">Previous</span>
-                                    <span class="doc-nav__title">@Doc.PreviousPage.Title</span>
-                                </a>
-                            }
-                            @if (Doc.NextPage != null)
-                            {
-                                <a href="/docs/@Doc.NextPage.Slug" class="doc-nav__link doc-nav__link--next">
-                                    <span class="doc-nav__label">Next</span>
-                                    <span class="doc-nav__title">@Doc.NextPage.Title</span>
-                                </a>
-                            }
-                        </nav>
+                        <DocsNavFooter Previous="@Doc.PreviousPage" Next="@Doc.NextPage" />
                     }
                 </article>
             </div>

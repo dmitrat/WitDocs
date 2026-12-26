@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -26,7 +27,7 @@ public class SeoHeadViewModelTests
     private const string INDEX =
         """{"blog":["2024-01-15-first.md","2024-02-15-second.md"],"projects":[],"articles":[],"docs":[],"features":[],"sections":{}}""";
 
-    private const string FIRST = "---\ntitle: First post\npublishDate: 2024-01-15\n---\n\nBody.";
+    private const string FIRST = "---\ntitle: First post\npublishDate: 2024-01-15\nauthor: Ann\n---\n\nBody.";
 
     private const string SECOND =
         "---\ntitle: Second post\npublishDate: 2024-02-15\ncanonicalUrl: https://other.com/second/\n---\n\nBody.";
@@ -136,6 +137,36 @@ public class SeoHeadViewModelTests
         Assert.That(Titles(before), Is.EqualTo(new[] { "Second post - My Site" }));
         Assert.That(Titles(after), Is.EqualTo(new[] { "First post - My Site" }));
         Assert.That(Canonicals(after), Is.EqualTo(new[] { "https://example.com/blog/first/" }));
+    }
+
+    [Test]
+    public async Task HeadOfAPostDescribesItAsAnArticleTest()
+    {
+        var head = await RenderHeadAsync("/blog/first", builder => AddPost(builder, "first"));
+
+        Assert.That(head, Does.Contain("""<meta property="og:type" content="article" />"""));
+        Assert.That(head, Does.Contain("""<meta property="article:published_time" content="2024-01-15T00:00:00Z" />"""));
+        Assert.That(head, Does.Contain("\"datePublished\": \"2024-01-15\"").And.Contain("\"name\": \"Ann\""));
+    }
+
+    [Test]
+    public void JsonLdHasTheDateOfTheArticleTest()
+    {
+        using var json = JsonDocument.Parse(SeoHeadViewModel.BuildJsonLd(
+            "A \"quoted\" title", "Text.", null, "My Site", new DateTime(2026, 2, 6), "https://example.com/article/a/"));
+
+        Assert.That(json.RootElement.GetProperty("headline").GetString(), Is.EqualTo("A \"quoted\" title"));
+        Assert.That(json.RootElement.GetProperty("datePublished").GetString(), Is.EqualTo("2026-02-06"));
+        Assert.That(json.RootElement.GetProperty("author").GetProperty("name").GetString(), Is.EqualTo("My Site"));
+    }
+
+    [Test]
+    public void JsonLdOfAPageWithoutADateHasNoDateTest()
+    {
+        // It used to say today, a new publication date on every visit.
+        using var json = JsonDocument.Parse(SeoHeadViewModel.BuildJsonLd("Title", "Text.", null, "My Site", null, null));
+
+        Assert.That(json.RootElement.TryGetProperty("datePublished", out _), Is.False);
     }
 
     #endregion

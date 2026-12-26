@@ -42,7 +42,7 @@ public class DocPageViewModel : ViewModelBase
 
         try
         {
-            m_doc = await ContentService.GetDocAsync(Slug);
+            m_doc = await LoadDocAsync(Slug, ContentMetadataService, ContentService);
 
             if (m_doc != null)
             {
@@ -62,6 +62,39 @@ public class DocPageViewModel : ViewModelBase
         }
 
         m_loading = false;
+    }
+
+    /// <summary>
+    /// A documentation page with the links to its neighbours. A page opened by its address
+    /// is loaded alone, so the neighbours come from the list of pages.
+    /// </summary>
+    /// <param name="slug">The page's slug.</param>
+    /// <param name="metadataService">The pre-built metadata index.</param>
+    /// <param name="contentService">The content files.</param>
+    /// <returns>The page, or null when the site has no such page.</returns>
+    internal static async Task<Models.DocPage?> LoadDocAsync(string slug, ContentMetadataService metadataService, ContentService contentService)
+    {
+        var doc = await contentService.GetDocAsync(slug);
+        if (doc == null)
+            return null;
+
+        var docs = await DocsIndexPageViewModel.LoadDocsAsync(metadataService, contentService);
+        var index = docs.FindIndex(item => item.Slug.Equals(doc.Slug, StringComparison.OrdinalIgnoreCase));
+        if (index < 0)
+            return doc;
+
+        doc.PreviousPage = GetNavLink(docs, index - 1);
+        doc.NextPage = GetNavLink(docs, index + 1);
+
+        return doc;
+    }
+
+    private static DocNavLink? GetNavLink(List<DocMetadata> docs, int index)
+    {
+        if (index < 0 || index >= docs.Count)
+            return null;
+
+        return new DocNavLink { Slug = docs[index].Slug, Title = docs[index].Title };
     }
 
     protected async Task ScrollToHeading(string headingId)
@@ -109,6 +142,9 @@ public class DocPageViewModel : ViewModelBase
 
     [Inject]
     public ContentService ContentService { get; set; } = null!;
+
+    [Inject]
+    public ContentMetadataService ContentMetadataService { get; set; } = null!;
     
     [Inject]
     public IJSRuntime JS { get; set; } = null!;

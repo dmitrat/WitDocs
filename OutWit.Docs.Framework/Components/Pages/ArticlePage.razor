@@ -4,6 +4,7 @@
 <SeoHead Title="@(Loading ? null : Article?.Title ?? "Article")" 
          Description="@(Article?.Description ?? "")"
          CanonicalUrl="@(string.IsNullOrEmpty(Article?.CanonicalUrl) ? null : Article!.CanonicalUrl)"
+         PublishDate="@(Article != null && Article.PublishDate != default ? Article.PublishDate : null)"
          OgType="article" />
 
 <div class="container article-page">

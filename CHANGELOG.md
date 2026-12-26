@@ -3,6 +3,69 @@
 All notable changes to the WitDocs packages (OutWit.Docs.Framework,
 OutWit.Docs.Generator, OutWit.Docs.Templates) are documented here.
 
+## Framework 2.5.2, Generator 2.5.4, Templates 2.5.6
+
+### Fix (Framework): links in the table of contents that led nowhere
+
+- **Bug:** the table of contents of articles and documentation pages worked out the
+  addresses of headings by itself, and they differed from the ones in the page for a
+  heading with inline code, punctuation or a repeated name. Such an entry also lost
+  the code from its text: "The `Slug` parameter" was listed as "The  parameter".
+- **Fix:** the entries take the address and the text from the heading as rendered.
+  Over the content of five live sites, broken entries went from 162 to 2. The two
+  left are headings inside a `[[FloatingImage]]` block, which is rendered apart from
+  the page.
+- Documentation pages now follow `tocDepth` from their frontmatter, as articles do.
+- An article or a documentation page without headings has no table of contents, and its
+  text was squeezed into the 250 pixels meant for it. The text now has the full width.
+
+### Fix (Framework): a wide table moved the whole page on a phone
+
+- A table wider than the screen made the page scroll sideways. It now scrolls inside
+  itself, below 768 pixels.
+
+### Fix (Framework): previous and next links of documentation pages
+
+- They were missing when a page was opened by its address, and had no styles. They now
+  come from the same list as `DocsIndexPage`, and stand in one column on a phone.
+
+### Fix (Framework, Generator): an embedded component shown as an example
+
+- `[[YouTube ...]]` or any other component inside a code block or inline code was
+  treated as a component, and the example came out damaged. The same went for lines
+  that start with `import` in a code block. Code is now left as written, in the
+  running site and in the static pages.
+
+### Fix (Framework): structured data of posts and articles
+
+- Blog posts had no structured data (JSON-LD), and the running site called them
+  `website` in `og:type`, while the static page said `article`. They now have both,
+  with the author and the date of the post.
+- An article gave today as `datePublished`, a new date on every visit. It now gives
+  its `publishDate`, and no date when there is none.
+
+### Fix (Framework): direct links on GitHub Pages
+
+- With `--hosting github` an address that has no static page is answered by `404.html`,
+  which remembers the address and opens the home page. Nothing read it back, so the
+  visitor stayed on the home page. The address is now restored before the site starts.
+
+### Fix (Generator): social cards that did not exist
+
+- Every static page named a generated card in `og:image`, even when cards were not
+  generated, and they are off by default. A link to such a site had no picture in social
+  networks. A page now names its card only when the file is there, then
+  `seo.defaultImage`, and nothing when that is missing too.
+- Lists of pages (`/blog/`, `/docs/`) and the contact page had no picture. They now have
+  `seo.defaultImage`.
+
+### Fix (Templates): searching from the header opened an empty search page
+
+- `Pages/Search.razor` did not read the query from the address. An existing site gets
+  this by hand: `[SupplyParameterFromQuery(Name = "q")]` on the `Query` parameter of
+  `Pages/Search.razor`.
+- The sample pages no longer show their title twice.
+
 ## Framework 2.5.1, Templates 2.5.5
 
 ### Fix (Framework): the title and the canonical link did not follow the page

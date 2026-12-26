@@ -12,6 +12,12 @@ namespace OutWit.Docs.Framework.Services;
 /// </summary>
 public partial class ContentService
 {
+    #region Constants
+
+    private const int DEFAULT_TOC_DEPTH = 3;
+
+    #endregion
+
     #region Fields
 
     // Cache for loaded content
@@ -513,8 +519,8 @@ public partial class ContentService
         }
 
         // Extract table of contents from headings (use frontmatter depth or default to 3)
-        var tocDepth = frontmatter.TocDepth ?? 3;
-        var toc = ExtractHeadings(content, tocDepth);
+        var tocDepth = frontmatter.TocDepth ?? DEFAULT_TOC_DEPTH;
+        var toc = MarkdownService.ExtractTableOfContents(content, tocDepth).Select(ToTocItem).ToList();
 
         // Render processed markdown (with component placeholders) to HTML
         var html = MarkdownService.ToHtml(processedContent);
@@ -540,117 +546,15 @@ public partial class ContentService
         };
     }
     
-    /// <summary>
-    /// Extract headings from markdown content for TOC generation.
-    /// Builds hierarchical structure with parent-child relationships.
-    /// Skips headings inside code blocks.
-    /// Handles duplicate headings by adding numeric suffixes like Markdig.
-    /// </summary>
-    /// <param name="markdown">Markdown content to extract headings from</param>
-    /// <param name="maxDepth">Maximum heading depth to include (1=H1 only, 2=H1-H2, 3=H1-H3, etc.). Default is 3.</param>
-    private static List<TocItem> ExtractHeadings(string markdown, int maxDepth = 3)
+    private static TocItem ToTocItem(TocEntry entry)
     {
-        var flatHeadings = new List<TocItem>();
-        var lines = markdown.Split('\n');
-        bool inCodeBlock = false;
-        var slugCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-        // First pass: extract all headings as flat list
-        foreach (var line in lines)
+        return new TocItem
         {
-            var trimmed = line.TrimStart();
-
-            // Track code block state (``` fenced code blocks)
-            if (trimmed.StartsWith("```"))
-            {
-                inCodeBlock = !inCodeBlock;
-                continue;
-            }
-
-            // Skip lines inside code blocks
-            if (inCodeBlock)
-                continue;
-
-            if (!trimmed.StartsWith('#'))
-                continue;
-
-            // Must have space after # to be a valid markdown heading
-            // This filters out #include, #pragma, etc.
-            int level = 0;
-            while (level < trimmed.Length && trimmed[level] == '#')
-                level++;
-
-            // Apply max depth filter
-            if (level < 1 || level > maxDepth)
-                continue;
-
-            // Must have space after the #'s for valid heading
-            if (level >= trimmed.Length || trimmed[level] != ' ')
-                continue;
-
-            // Extract heading text (remove #'s and space, then trim)
-            var text = trimmed[(level + 1)..].Trim();
-            if (string.IsNullOrEmpty(text))
-                continue;
-
-            // Generate slug ID from text using shared utility
-            var baseSlug = SlugGenerator.GenerateSlug(text);
-
-            // Handle duplicates by adding suffix like Markdig does
-            string id;
-            if (slugCounts.TryGetValue(baseSlug, out int count))
-            {
-                slugCounts[baseSlug] = count + 1;
-                id = $"{baseSlug}-{count}";
-            }
-            else
-            {
-                slugCounts[baseSlug] = 1;
-                id = baseSlug;
-            }
-
-            flatHeadings.Add(new TocItem
-            {
-                Level = level,
-                Id = id,
-                Text = text
-            });
-        }
-
-        // Second pass: build hierarchical structure
-        return BuildTocHierarchy(flatHeadings);
-    }
-
-    /// <summary>
-    /// Build hierarchical TOC structure from flat list of headings.
-    /// Uses stack-based algorithm to create parent-child relationships.
-    /// </summary>
-    private static List<TocItem> BuildTocHierarchy(List<TocItem> flatHeadings)
-    {
-        var result = new List<TocItem>();
-        var stack = new Stack<TocItem>();
-
-        foreach (var heading in flatHeadings)
-        {
-            // Pop entries with equal or higher level (lower in hierarchy)
-            while (stack.Count > 0 && stack.Peek().Level >= heading.Level)
-                stack.Pop();
-
-            if (stack.Count == 0)
-            {
-                // Top-level heading
-                result.Add(heading);
-            }
-            else
-            {
-                // Add as child of current parent
-                stack.Peek().Children.Add(heading);
-            }
-
-            stack.Push(heading);
-        }
-
-        return result;
+            Level = entry.Level,
+            Id = entry.Id,
+            Text = entry.Title,
+            Children = entry.Children.Select(ToTocItem).ToList()
+        };
     }
 
     #endregion
@@ -743,7 +647,7 @@ public partial class ContentService
     /// <summary>
     /// Load a specific doc page directly by slug without loading all docs.
     /// This is the fast path for single doc pages.
-    /// Note: Previous/Next links won't be available in direct mode.
+    /// Note: Previous/Next links are not set in direct mode; DocPageViewModel adds them.
     /// </summary>
     public async Task<DocPage?> GetDocDirectAsync(string slug)
     {
@@ -790,7 +694,7 @@ public partial class ContentService
         }
 
         // Extract TOC from original content (before component placeholders)
-        var toc = MarkdownService.ExtractTableOfContents(content);
+        var toc = MarkdownService.ExtractTableOfContents(content, frontmatter.TocDepth ?? DEFAULT_TOC_DEPTH);
 
         // Render processed markdown (with component placeholders) to HTML
         var html = MarkdownService.ToHtml(processedContent);

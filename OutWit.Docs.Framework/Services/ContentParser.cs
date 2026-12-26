@@ -15,34 +15,40 @@ public partial class ContentParser
     /// <summary>
     /// Extract all embedded components from content.
     /// Handles both self-closing [[Component /]] and block [[Component]]...[[/Component]] syntax.
+    /// Markup inside code blocks and inline code is an example, not a component, and stays.
     /// </summary>
     public List<EmbeddedComponent> ExtractComponents(string content)
     {
         var components = new List<EmbeddedComponent>();
+        if (!content.Contains("[["))
+            return components;
+
+        // Search a copy with the code blanked out; take the text from the original.
+        var searchable = MarkdownCodeMask.Apply(content);
 
         // Local counter keeps this method (and the singleton service) thread-safe —
         // a shared field would race across concurrent Transform calls.
         var counter = 0;
 
         // First, extract block components (with closing tag)
-        foreach (Match match in BlockComponentRegex().Matches(content))
+        foreach (Match match in BlockComponentRegex().Matches(searchable))
         {
-            var component = ParseComponent(match.Value, match.Index, match.Groups, ref counter);
+            var component = ParseComponent(content, match, ref counter);
             if (component != null)
             {
-                component.InnerContent = match.Groups["inner"].Value.Trim();
+                component.InnerContent = OriginalText(content, match.Groups["inner"]).Trim();
                 components.Add(component);
             }
         }
 
         // Then extract self-closing components
-        foreach (Match match in SelfClosingComponentRegex().Matches(content))
+        foreach (Match match in SelfClosingComponentRegex().Matches(searchable))
         {
             // Skip if this position was already matched by a block component
             if (components.Any(c => c.Position == match.Index))
                 continue;
 
-            var component = ParseComponent(match.Value, match.Index, match.Groups, ref counter);
+            var component = ParseComponent(content, match, ref counter);
             if (component != null)
             {
                 components.Add(component);
@@ -73,23 +79,32 @@ public partial class ContentParser
     /// <summary>
     /// Parse component from regex match.
     /// </summary>
-    private EmbeddedComponent? ParseComponent(string fullMatch, int position, GroupCollection groups, ref int counter)
+    private static EmbeddedComponent? ParseComponent(string content, Match match, ref int counter)
     {
-        var typeName = groups["type"].Value;
+        var typeName = OriginalText(content, match.Groups["type"]);
         if (string.IsNullOrEmpty(typeName))
             return null;
 
-        var paramsString = groups["params"].Value;
+        var paramsString = OriginalText(content, match.Groups["params"]);
         var parameters = ParseParameters(paramsString);
 
         return new EmbeddedComponent
         {
             Type = typeName,
             Parameters = parameters,
-            Position = position,
-            OriginalText = fullMatch,
+            Position = match.Index,
+            OriginalText = OriginalText(content, match),
             PlaceholderId = $"comp_{counter++}"
         };
+    }
+
+    /// <summary>
+    /// The original text a match covers. The match itself comes from a copy of the same
+    /// length with the code blanked out.
+    /// </summary>
+    private static string OriginalText(string content, Capture capture)
+    {
+        return content.Substring(capture.Index, capture.Length);
     }
 
     /// <summary>
@@ -121,10 +136,20 @@ public partial class ContentParser
 
     /// <summary>
     /// Remove MDX import statements (they're framework-specific).
+    /// An import inside a code block belongs to the example and stays.
     /// </summary>
     public string RemoveImportStatements(string content)
     {
-        return ImportStatementRegex().Replace(content, "");
+        if (!ImportStatementRegex().IsMatch(content))
+            return content;
+
+        var matches = ImportStatementRegex().Matches(MarkdownCodeMask.Apply(content));
+
+        // Remove from end to start to preserve positions.
+        foreach (var match in matches.Reverse())
+            content = content.Remove(match.Index, match.Length);
+
+        return content;
     }
 
     /// <summary>

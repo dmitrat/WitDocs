@@ -12,12 +12,10 @@ dotnet tool install -g OutWit.Docs.Generator
 
 ### Automatic Generation (Recommended)
 
-When using **OutWit.Docs.Framework**, content generation runs automatically on **Release builds**:
-
-1. Install the Generator tool globally
-2. In Visual Studio, switch to **Release** configuration
-3. Build your project (Ctrl+Shift+B)
-4. Generation runs automatically after build!
+When using **OutWit.Docs.Framework**, the generator runs at the start of every **Release build**,
+`dotnet publish` included. A site created from the
+[template](https://www.nuget.org/packages/OutWit.Docs.Templates/) pins the generator in its tool
+manifest and needs no installation. Any other project needs the global tool installed once.
 
 ### Manual CLI Usage
 
@@ -105,7 +103,7 @@ Generates `navigation-index.json` for instant menu rendering without parsing mar
 Generates `content-metadata.json` for fast list page rendering (BlogListPage, HomePage) without parsing all markdown files.
 
 ### Sitemap
-Creates `sitemap.xml` and `robots.txt` with proper lastmod dates.
+Creates `sitemap.xml` and `robots.txt`. A page's `lastmod` is the modification date of its file, which on a build server is the date of the checkout.
 
 ### Search Index
 Generates `search-index.json` for client-side search functionality.
@@ -123,11 +121,12 @@ A page with a cover of its own shares the cover instead: when its frontmatter ha
 `featuredImage` (a PNG, JPEG, GIF or WebP, given as a site path such as
 `/img/blog/cover.png` or as an absolute URL), the page's `og:image` points at it.
 A cover that cannot be used (an SVG, a missing file) keeps the generated image,
-with a warning.
+with a warning. A page without a cover and without a generated image shares
+`seo.defaultImage` from `site.config.json`.
 
 ```bash
-# Install Playwright before using OG images
-npx playwright install chromium
+# Install the Chromium build of Playwright 1.57 before using OG images
+npx playwright@1.57.0 install chromium
 ```
 
 ## Dynamic Content Sections
@@ -158,20 +157,7 @@ Example workflow step:
 
 ## What's New
 
-### v1.4.x
-- **Syntax-highlighted static pages**: the SSG output (and the live app) highlight
-  fenced code via the framework's build-time highlighter (ColorCode) — no client JS.
-- **Trailing-slash canonical consistency**: `sitemap.xml` `<loc>`, RSS `<link>`/`<guid>`
-  and pre-rendered internal links use the final 200 URL (trailing slash).
-- **No-JS-readable static pages**: pre-rendered content is visible without JS; the
-  spinner is shown only when JS is available (no "JavaScript required" dead-end).
-- **Hosting headers**: the Blazor boot loaders (`dotnet.js`, `blazor.webassembly.js`)
-  are emitted with `no-cache` (content-hashed assets stay `immutable`), so deploys
-  are never pinned to a stale build.
-
-### v1.3.x
-- Cloudflare `_routes.json` for SPA routing; navigation + content-metadata indices;
-  markdown rendering fixes for Description/Summary.
+See the [changelog](https://github.com/dmitrat/WitDocs/blob/main/CHANGELOG.md).
 
 ## License
 

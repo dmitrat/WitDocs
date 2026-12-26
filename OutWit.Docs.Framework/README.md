@@ -4,7 +4,7 @@ Part of [WitDocs](https://witdocs.io) — a Blazor WebAssembly framework for bui
 
 ## Features
 
-- Reusable Page Components - HomePage, BlogListPage, ProjectPage, ArticlePage, DocsPage, etc.
+- Reusable Page Components - HomePage, BlogListPage, ProjectPage, ArticlePage, DocPage, etc.
 - Markdown Content - Write content in markdown with YAML frontmatter
 - **Syntax highlighting + copy button** - Fenced code is highlighted at build/render time in C# (ColorCode), themed for light/dark — no client-side highlighter
 - **Pluggable components** - Embed your own Blazor components in markdown via `[[Name ...]]` with `AddContentComponent<T>("Name")` — no framework changes
@@ -82,6 +82,8 @@ Create `wwwroot/site.config.json`:
   }
 }
 ```
+
+All settings: [site.config.json](https://witdocs.io/docs/site-config/).
 
 ### 3. Create Theme Colors
 
@@ -245,7 +247,7 @@ omitted. The live Blazor app renders the real component after hydration.
   <!-- Enable generation in Debug mode (default: false) -->
   <OutWitGenerateInDebug>true</OutWitGenerateInDebug>
   
-  <!-- Disable specific generators -->
+  <!-- Turn specific generators on or off -->
   <OutWitGenerateStaticPages>true</OutWitGenerateStaticPages>
   <OutWitGenerateSearchIndex>true</OutWitGenerateSearchIndex>
   <OutWitGenerateRssFeed>true</OutWitGenerateRssFeed>
@@ -287,18 +289,19 @@ At the start of a Release build, the framework automatically runs the [OutWit.Do
 - `search-index.json` - Pre-built search index
 - `feed.xml` - RSS feed for blog
 - `*/index.html` - Static HTML pages for SEO
-- `_headers`, `_redirects` - Hosting provider config
+- Hosting provider config (`_headers` and `_routes.json` for Cloudflare Pages)
 
-**Prerequisite:** Install the Generator tool globally:
+A site created from the template pins the Generator in `.config/dotnet-tools.json`, and the
+build restores it by itself. A project without a tool manifest needs it installed once:
 
 ```bash
 dotnet tool install -g OutWit.Docs.Generator
 ```
 
-Then simply build in Release mode:
+Then publish in Release mode:
 
 ```bash
-dotnet build -c Release
+dotnet publish -c Release -o publish
 ```
 
 ### Manual Generation
@@ -311,7 +314,7 @@ witdocs-generate --site ./MySite --url https://example.com --hosting cloudflare
 For OG images (requires Playwright):
 
 ```bash
-npx playwright install chromium
+npx playwright@1.57.0 install chromium
 witdocs-generate --site ./MySite --og-images
 ```
 
@@ -355,11 +358,10 @@ To enable in build:
 <OutWitGenerateOgImages>true</OutWitGenerateOgImages>
 ```
 
-Requires Playwright:
+Requires the Chromium build that Playwright 1.57 uses:
 
 ```bash
-npm install -D playwright
-npx playwright install chromium
+npx playwright@1.57.0 install chromium
 ```
 
 ## Services
@@ -379,18 +381,6 @@ npx playwright install chromium
 ### Cloudflare Pages
 
 ```yaml
-- name: Build
-  run: dotnet publish -c Release
-
-- name: Deploy
-  uses: cloudflare/pages-action@v1
-  with:
-    directory: publish/wwwroot
-```
-
-### GitHub Actions Example
-
-```yaml
 name: Build and Deploy
 
 on:
@@ -401,10 +391,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
       
@@ -412,12 +402,11 @@ jobs:
         run: dotnet publish -c Release -o publish
       
       - name: Deploy to Cloudflare Pages
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: your-site
-          directory: publish/wwwroot
+          command: pages deploy publish/wwwroot --project-name=your-site --branch=main
 ```
 
 ## License
