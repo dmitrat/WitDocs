@@ -1,7 +1,7 @@
 @* DocPage - Reusable documentation page component with Table of Contents *@
 @inherits DocPageViewModel
 
-<SeoHead Title="@(Doc?.Title ?? "Documentation")" 
+<SeoHead Title="@(Loading ? null : Doc?.Title ?? "Documentation")" 
          Description="@(Doc?.Description ?? "")"
          OgType="article" />
 

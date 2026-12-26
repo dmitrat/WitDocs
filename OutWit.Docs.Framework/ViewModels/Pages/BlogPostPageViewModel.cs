@@ -45,10 +45,6 @@ public class BlogPostPageViewModel : ViewModelBase
 
     protected List<EmbeddedComponent> EmbeddedComponents => m_embeddedComponents;
 
-    protected string PageTitle => m_post?.Title != null
-        ? $"{m_post.Title} - {SiteName}"
-        : $"Blog Post - {SiteName}";
-
     #endregion
 
     #region Parameters
@@ -56,8 +52,11 @@ public class BlogPostPageViewModel : ViewModelBase
     [Parameter, EditorRequired]
     public string Slug { get; set; } = string.Empty;
     
+    /// <summary>
+    /// The name to end the page title with. The site's own name by default.
+    /// </summary>
     [Parameter]
-    public string SiteName { get; set; } = "OutWit";
+    public string? SiteName { get; set; }
     
     [Parameter]
     public string BackUrl { get; set; } = "/blog";

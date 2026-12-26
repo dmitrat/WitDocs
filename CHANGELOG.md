@@ -3,6 +3,25 @@
 All notable changes to the WitDocs packages (OutWit.Docs.Framework,
 OutWit.Docs.Generator, OutWit.Docs.Templates) are documented here.
 
+## Framework 2.5.1, Templates 2.5.5
+
+### Fix (Framework): the title and the canonical link did not follow the page
+
+- **The browser tab kept the title of the first page opened.** `SeoHead` put its
+  `<title>` after the one the page was served with, and a browser shows the first.
+  Moving around a site changed neither the tab, nor the history, nor a bookmark's
+  name. `SeoHead` now uses Blazor's `PageTitle`, which replaces the title.
+- **Titles end with the site's name, as in the prerendered page.** `SeoHead` adds
+  ` - {siteName}` from `site.config.json`, unless the title already begins or ends
+  with that name set apart by a separator ("Blog - My Site", "My Site | Tagline").
+  An empty title gives the site's name alone, which is the default of `HomePage`.
+- **`BlogPostPage` ended titles with "OutWit"** on every site that did not pass
+  `SiteName`. The default is now the site's own name; a name that is passed is used.
+- **The canonical link was settled before the content arrived.** A page with its own
+  `canonicalUrl` got a second, contradicting link to itself once the site had
+  started, and moving from one post to another kept the first post's link. Both, and
+  the social image, now follow the page.
+
 ## Framework 2.5.0, Generator 2.5.3, Templates 2.5.4
 
 ### Fix (Generator): publishing twice gave every page the home page's canonical

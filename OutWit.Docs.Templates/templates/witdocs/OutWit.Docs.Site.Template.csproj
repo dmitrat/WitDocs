@@ -17,7 +17,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
-    <PackageReference Include="OutWit.Docs.Framework" Version="2.5.0" />
+    <PackageReference Include="OutWit.Docs.Framework" Version="2.5.1" />
   </ItemGroup>
 
 </Project>

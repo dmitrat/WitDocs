@@ -1,7 +1,13 @@
 @inherits SeoHeadViewModel
 
+@* PageTitle replaces the title the page came with. A title element in HeadContent is only
+   added after it, and the browser shows the first one. *@
+@if (FullTitle != null)
+{
+    <PageTitle>@FullTitle</PageTitle>
+}
+
 <HeadContent>
-    <title>@Title</title>
     <meta name="description" content="@Description" />
     
     @if (!string.IsNullOrEmpty(ResolvedCanonicalUrl))
@@ -21,7 +27,7 @@
     }
     
     <!-- Open Graph -->
-    <meta property="og:title" content="@Title" />
+    <meta property="og:title" content="@FullTitle" />
     <meta property="og:description" content="@Description" />
     <meta property="og:type" content="@OgType" />
     <meta property="og:locale" content="en_US" />
@@ -48,7 +54,7 @@
     
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="@Title" />
+    <meta name="twitter:title" content="@FullTitle" />
     <meta name="twitter:description" content="@Description" />
     @if (!string.IsNullOrEmpty(ResolvedSocialImage))
     {

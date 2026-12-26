@@ -115,8 +115,11 @@ public class HomePageViewModel : ViewModelBase
     [Parameter]
     public string? ProjectsSectionTitle { get; set; }
     
+    /// <summary>
+    /// The title of the home page. The site's name when empty, as in the prerendered page.
+    /// </summary>
     [Parameter]
-    public string SeoTitle { get; set; } = "Home";
+    public string SeoTitle { get; set; } = string.Empty;
     
     [Parameter]
     public string SeoDescription { get; set; } = string.Empty;

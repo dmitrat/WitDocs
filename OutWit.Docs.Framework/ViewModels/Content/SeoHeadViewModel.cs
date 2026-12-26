@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
 using OutWit.Common.MVVM.Blazor.ViewModels;
 using OutWit.Docs.Framework.Configuration;
@@ -9,6 +10,7 @@ public class SeoHeadViewModel : ViewModelBase
 {
     #region Fields
 
+    private SiteConfig? m_config;
     private string? m_socialImage;
     private string? m_twitterHandle;
     private string? m_resolvedCanonicalUrl;
@@ -23,6 +25,7 @@ public class SeoHeadViewModel : ViewModelBase
     protected override async Task OnInitializedAsync()
     {
         var config = await ConfigService.GetConfigAsync();
+        m_config = config;
         m_twitterHandle = config.Seo.TwitterHandle;
         m_siteName = config.SiteName;
         m_baseUrl = config.BaseUrl.TrimEnd('/');
@@ -34,6 +37,17 @@ public class SeoHeadViewModel : ViewModelBase
                 ? config.LogoDark 
                 : $"{m_baseUrl}{config.LogoDark}";
         }
+    }
+
+    /// <summary>
+    /// Resolves what depends on the page. A page fills its parameters in after its content
+    /// has loaded, and moving between two pages of one route keeps the component, so once
+    /// at the start is not enough: the canonical link stayed on the first page's address.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        if (m_config == null)
+            return;
 
         // Build canonical URL from current navigation if not provided.
         // Use a trailing slash so canonical matches the final 200 URL served by the
@@ -53,7 +67,7 @@ public class SeoHeadViewModel : ViewModelBase
         }
 
         // Resolve social image: explicit > auto-generated > default
-        m_socialImage = ResolveSocialImage(config);
+        m_socialImage = ResolveSocialImage(m_config);
 
         if (!string.IsNullOrEmpty(m_socialImage) && !m_socialImage.StartsWith("http"))
         {
@@ -124,9 +138,41 @@ public class SeoHeadViewModel : ViewModelBase
         return $"/og-images/{prefix}-{slug}.png";
     }
 
+    /// <summary>
+    /// The title as the browser shows it: ending with the site's name, as in the
+    /// prerendered page, unless the title already begins or ends with that name.
+    /// </summary>
+    /// <param name="title">The page's own title; empty for the home page.</param>
+    /// <param name="siteName">The site's name.</param>
+    /// <returns>The full title, or the site's name alone for an empty title.</returns>
+    internal static string BuildFullTitle(string title, string siteName)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            return siteName;
+
+        if (string.IsNullOrWhiteSpace(siteName) || title.Trim().Equals(siteName.Trim(), StringComparison.OrdinalIgnoreCase))
+            return title;
+
+        // Only a name set apart by a separator counts: "Introducing WitRPC" is a title
+        // about the site, not a title that carries its name.
+        var name = Regex.Escape(siteName.Trim());
+        var named = Regex.IsMatch(title, $@"^\s*{name}\s+[-\u2013\u2014|\u00B7]\s|\s[-\u2013\u2014|\u00B7]\s+{name}\s*$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        return named ? title : $"{title} - {siteName}";
+    }
+
     #endregion
 
     #region Properties
+
+    /// <summary>
+    /// The title to show, or null while the page or the site's settings are still loading:
+    /// the title the page came with stays until then.
+    /// </summary>
+    protected string? FullTitle => m_config == null || Title == null
+        ? null
+        : BuildFullTitle(Title, SiteTitle ?? m_config.SiteName);
 
     protected string? ResolvedSocialImage => m_socialImage;
     
@@ -163,7 +209,7 @@ public class SeoHeadViewModel : ViewModelBase
             var datePublished = PublishDate?.ToString("yyyy-MM-dd") ?? DateTime.Now.ToString("yyyy-MM-dd");
             
             // Escape strings for JSON
-            var escapedTitle = EscapeJsonString(Title);
+            var escapedTitle = EscapeJsonString(Title ?? "");
             var escapedDescription = EscapeJsonString(Description);
             var escapedAuthor = EscapeJsonString(authorName);
             var escapedSiteName = EscapeJsonString(m_siteName ?? "");
@@ -212,8 +258,19 @@ public class SeoHeadViewModel : ViewModelBase
 
     #region Parameters
 
+    /// <summary>
+    /// The page's title, without the site's name: it is added at the end unless the title
+    /// already carries it. Empty gives the site's name alone; null means the title is not
+    /// known yet, and the current one stays.
+    /// </summary>
     [Parameter]
-    public string Title { get; set; } = string.Empty;
+    public string? Title { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The name to end the title with. The site's own name by default.
+    /// </summary>
+    [Parameter]
+    public string? SiteTitle { get; set; }
 
     [Parameter]
     public string Description { get; set; } = string.Empty;

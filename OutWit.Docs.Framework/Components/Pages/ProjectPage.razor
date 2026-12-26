@@ -1,7 +1,7 @@
 @* ProjectPage - Reusable project detail page component *@
 @inherits ProjectPageViewModel
 
-<SeoHead Title="@(Project?.Title ?? "Project")" 
+<SeoHead Title="@(Loading ? null : Project?.Title ?? "Project")" 
          Description="@(Project?.Description ?? "")"
          OgType="article" />
 

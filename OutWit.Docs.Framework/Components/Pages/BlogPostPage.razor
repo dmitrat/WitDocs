@@ -1,7 +1,7 @@
 @* BlogPostPage - Reusable blog post detail page component *@
 @inherits BlogPostPageViewModel
 
-<SeoHead Title="@PageTitle" Description="@(Post?.Description ?? "")"
+<SeoHead Title="@(Loading ? null : Post?.Title ?? "Blog Post")" SiteTitle="@SiteName" Description="@(Post?.Description ?? "")"
          CanonicalUrl="@(string.IsNullOrEmpty(Post?.CanonicalUrl) ? null : Post!.CanonicalUrl)" />
 
 <article class="container blog-post">

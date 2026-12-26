@@ -1,7 +1,7 @@
 @* ArticlePage - Reusable article page component with Table of Contents *@
 @inherits ArticlePageViewModel
 
-<SeoHead Title="@(Article?.Title ?? "Article")" 
+<SeoHead Title="@(Loading ? null : Article?.Title ?? "Article")" 
          Description="@(Article?.Description ?? "")"
          CanonicalUrl="@(string.IsNullOrEmpty(Article?.CanonicalUrl) ? null : Article!.CanonicalUrl)"
          OgType="article" />
