@@ -3,6 +3,27 @@
 All notable changes to the WitDocs packages (OutWit.Docs.Framework,
 OutWit.Docs.Generator, OutWit.Docs.Templates) are documented here.
 
+## Framework 2.4.2, Generator 2.5.2, Templates 2.5.3
+
+### Dependencies: versions with published security fixes
+
+- **YamlDotNet 16.3.0 -> 18.1.2** (Framework, and through it the Generator):
+  CVE-2026-142212, a tiny YAML document with a self-referencing anchor can
+  exhaust the stack. WitDocs reads the frontmatter of a site's own pages with a
+  typed deserializer, and the affected call is `YamlStream.Load`, so a site was
+  not open to visitors through it. The update clears the NU1903 warning every
+  site build printed.
+- **Microsoft.AspNetCore.Components.Web 10.0.2 -> 10.0.16** (Framework), and the
+  WebAssembly packages 10.0.11 -> 10.0.16 in the template: CVE-2026-136568,
+  denial of service in `Microsoft.Extensions.Validation`. A site that pins
+  `Microsoft.AspNetCore.Components.WebAssembly` should move it to 10.0.16 too.
+- **Microsoft.SourceLink.GitHub 10.0.102 -> 10.0.111**, used only while the
+  packages are built: CVE-2026-62900.
+
+No change in behaviour is expected. Five sites generated with the old and the new
+version give the same files, apart from the build date in `feed.xml`, and the 39
+pages of omnibuscloud.io show the same text in Chromium.
+
 ## Framework 2.4.1, Templates 2.5.2
 
 ### Fix (Framework): a long mobile menu ran off the screen and could not scroll

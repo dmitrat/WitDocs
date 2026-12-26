@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "outwit.docs.generator": {
-      "version": "2.5.1",
+      "version": "2.5.2",
       "commands": [
         "witdocs-generate"
       ]
